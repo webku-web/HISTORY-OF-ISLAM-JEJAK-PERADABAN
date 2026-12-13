@@ -1,54 +1,74 @@
-export type QuestionType = "multiple_choice" | "true_false" | "comprehension";
+export type LevelId = 1 | 2 | 3;
 
-export type LevelInfo = {
+export type ModerateValueKey =
+  | "tasamuh"
+  | "tawazun"
+  | "itidal"
+  | "berpikir-kritis"
+  | "rahmatan-lil-alamin";
+
+export interface ModerateValueInfo {
+  key: ModerateValueKey;
+  label: string;
+  explanation: string;
+}
+
+export interface HistoricalItem {
   id: string;
-  order: number;
+  levelId: LevelId;
+  category: string;
   title: string;
   subtitle: string;
-  theme: string;
   era: string;
-  introText: string;
-  learningObjective: string;
-  summaryText: string;
-  backgroundAsset: string;
-};
-
-export type HistoricalItem = {
-  id: string;
-  levelId: string;
-  name: string;
-  category: string;
-  period: string;
-  quickInfo: string;
+  imagePath: string;
   description: string;
   keyFigures: string[];
   keyFacts: string[];
-  moderateValue: string;
-  image: string;
+  moderateValue: ModerateValueInfo;
   sources: string[];
-};
+}
 
-export type QuizQuestion = {
+export type QuestionType = "multiple-choice" | "true-false" | "moderate-value";
+
+export interface QuizQuestion {
   id: string;
-  levelId: string;
+  levelId: LevelId;
   type: QuestionType;
   question: string;
   options: string[];
-  correctAnswer: number;
+  correctIndex: number;
   explanation: string;
-};
+  moderateValueTag?: ModerateValueKey;
+}
 
-export type QuizResult = {
-  levelId: string;
-  correctAnswers: number;
-  totalQuestions: number;
-  score: number;
-};
+export interface LevelConfig {
+  id: LevelId;
+  slug: string;
+  title: string;
+  subtitle: string;
+  era: string;
+  description: string;
+  summaryText: string;
+  backgroundPath: string;
+  itemIds: string[];
+  passingScore: number;
+  maxScore: number;
+}
 
-export type PlayerProgress = {
-  unlockedLevels: string[];
-  completedLevels: string[];
-  collectedItems: string[];
-  quizResults: QuizResult[];
+export interface LevelProgress {
+  unlocked: boolean;
+  completed: boolean;
+  collectedItemIds: string[];
+  quizScore: number | null;
+  bestQuizScore: number;
+  quizPassed: boolean;
+  attempts: number;
+}
+
+export interface PlayerProgress {
+  version: number;
+  levels: Record<LevelId, LevelProgress>;
   totalScore: number;
-};
+  lastPlayedLevel: LevelId;
+  updatedAt: string;
+}

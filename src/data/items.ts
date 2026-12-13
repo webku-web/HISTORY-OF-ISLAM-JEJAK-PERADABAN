@@ -1,245 +1,250 @@
-import { HistoricalItem } from "@/types/game";
+import type { HistoricalItem, LevelId } from "@/types/game";
 
 export const HISTORICAL_ITEMS: HistoricalItem[] = [
-  // ================= LEVEL 1: BAGHDAD =================
   {
     id: "bayt-al-hikmah",
-    levelId: "level-1",
-    name: "Bayt al-Hikmah",
-    category: "Institusi Keilmuan",
-    period: "Abad ke-8 – 9 M (Baghdad, Masa Harun al-Rasyid & al-Ma'mun)",
-    quickInfo: "Pusat Perpustakaan, Penerjemahan, dan Riset Negara",
+    levelId: 1,
+    category: "Lembaga Riset & Perpustakaan",
+    title: "Bayt al-Hikmah",
+    subtitle: "Rumah Kebijaksanaan di Jantung Kota Baghdad",
+    era: "Abad ke-8 – ke-9 M (Era Harun al-Rasyid & al-Ma'mun)",
+    imagePath: "/assets/items/bayt-al-hikmah.png",
     description:
-      "Setelah Baghdad dibangun oleh Khalifah al-Mansur (762 M), tradisi keilmuan mencapai puncaknya melalui Bayt al-Hikmah. Awalnya berupa perpustakaan istana (Khizanat al-Hikmah) di masa Harun al-Rasyid, lalu dikembangkan Khalifah al-Ma'mun menjadi lembaga riset, pusat penerjemahan, dan forum diskusi ilmiah terbuka yang menghimpun ratusan ribu naskah dari berbagai disiplin ilmu.",
+      "Bayt al-Hikmah merupakan pusat intelektual paling berpengaruh pada masa Daulah Abbasiyah. Bermula dari perpustakaan istana pada masa Khalifah Harun al-Rasyid, lembaga ini berkembang pesat di bawah Khalifah al-Ma'mun menjadi akademi riset, observatorium, serta pusat penerjemahan karya-karya ilmiah dari peradaban Yunani, Persia, dan India ke dalam bahasa Arab.",
     keyFigures: [
-      "Khalifah Harun al-Rasyid (786–809 M)",
-      "Khalifah al-Ma'mun (813–833 M)",
-      "Sahl ibn Harun (Kepala Perpustakaan)",
+      "Khalifah Harun al-Rasyid",
+      "Khalifah al-Ma'mun",
+      "Hunayn ibn Ishaq",
     ],
     keyFacts: [
-      "Menjadi pusat kajian bersama antara ilmu agama (naqli) dan sains rasional (aqli).",
-      "Didukung penuh oleh negara melalui beasiswa, gaji peneliti, dan pengiriman ekspedisi pencarian manuskrip.",
-      "Terbuka bagi cendekiawan dari berbagai bangsa, bahasa, dan keyakinan.",
+      "Menjadi tempat berkumpulnya ilmuwan Muslim, Kristen Nestorian, Sabian, dan Yahudi dalam riset bersama.",
+      "Memiliki bagian penerjemahan, penyalinan naskah, pengamatan astronomi, dan diskusi ilmiah terbuka.",
     ],
-    moderateValue:
-      "Tasamuh (Toleransi & Keterbukaan): Ilmuwan Muslim, Kristen, Yahudi, dan beragam latar belakang budaya bekerja sama secara damai di Bayt al-Hikmah demi kemajuan ilmu pengetahuan.",
-    image: "/assets/items/bayt-al-hikmah.png",
+    moderateValue: {
+      key: "tasamuh",
+      label: "Tasamuh (Toleransi & Keterbukaan)",
+      explanation:
+        "Para ilmuwan dari berbagai latar belakang agama, bahasa, dan budaya bekerja bersama secara harmonis demi kemajuan ilmu pengetahuan.",
+    },
     sources: [
-      "Buku SKI MA Kelas XI, Direktorat KSKK Madrasah Kemenag RI",
-      "Gutas, Dimitri. Greek Thought, Arabic Culture (1998)",
+      "Buku Teks SKI MA Kelas XI (Kemenag RI)",
+      "Jim Al-Khalili, The House of Wisdom (2011)",
     ],
   },
   {
     id: "manuscript",
-    levelId: "level-1",
-    name: "Manuskrip Terjemahan",
-    category: "Gerakan Penerjemahan (Harakatut Tarjamah)",
-    period: "Abad ke-8 – 10 M (Baghdad)",
-    quickInfo: "Jembatan Ilmu Lintas Peradaban Dunia",
+    levelId: 1,
+    category: "Literasi & Penerjemahan",
+    title: "Manuskrip Penerjemahan",
+    subtitle: "Naskah Keilmuan Lintas Peradaban",
+    era: "Abad ke-8 – ke-10 M",
+    imagePath: "/assets/items/manuscript.png",
     description:
-      "Gerakan penerjemahan besar-besaran pada masa Abbasiyah mengalihbahasakan karya filsafat dan sains dari bahasa Yunani (karya Aristoteles, Galen, Ptolemeus), Persia (sastra dan astronomi), serta Sanskerta/India (matematika dan sistem angka) ke dalam bahasa Arab. Para penerjemah tidak sekadar menyalin mentah, melainkan membandingkan berbagai naskah, mengoreksi kekeliruan, dan menulis ulasan kritis.",
-    keyFigures: [
-      "Hunayn ibn Ishaq (809–873 M, cendekiawan Kristen Nestorian & ahli medis)",
-      "Thabit ibn Qurra (826–901 M, penerjemah matematika & astronomi)",
-      "Ibn al-Muqaffa' (penerjemah karya sastra & tata negara Persia)",
-    ],
+      "Gerakan penerjemahan di Baghdad tidak sekadar mengalihbahasakan teks kuno, tetapi disertai penelitian ulang, koreksi, dan komentar kritis. Para penerjemah profesional seperti Hunayn ibn Ishaq membandingkan berbagai salinan manuskrip agar memperoleh akurasi istilah medis, filsafat, dan matematika yang tinggi.",
+    keyFigures: ["Hunayn ibn Ishaq", "Tsabit ibn Qurrah", "Yuhanna ibn Masawayh"],
     keyFacts: [
-      "Menggunakan metode terjemahan berbasis makna (bukan kata per kata) yang dipelopori Hunayn ibn Ishaq.",
-      "Menciptakan ribuan istilah ilmiah baru dalam bahasa Arab untuk kedokteran, matematika, dan filsafat.",
-      "Menyelamatkan banyak karya kuno dunia yang sempat hilang di wilayah asalnya.",
+      "Menyelamatkan banyak karya klasik Yunani yang naskah aslinya hampir punah.",
+      "Melahirkan standar istilah ilmiah berbahasa Arab yang dipakai berabad-abad.",
     ],
-    moderateValue:
-      "Inklusif & Kritis: Islam mendorong umatnya mengambil hikmah dan ilmu yang bermanfaat dari peradaban mana pun tanpa bersikap fanatik, tertutup, ataupun meniru tanpa penyaringan.",
-    image: "/assets/items/manuscript.png",
+    moderateValue: {
+      key: "berpikir-kritis",
+      label: "Berpikir Kritis & Ilmiah",
+      explanation:
+        "Umat Islam bersikap selektif, objektif, dan analitis—mengambil hikmah dari peradaban lain tanpa kehilangan jati diri.",
+    },
     sources: [
-      "Buku SKI MA Kelas XI, Direktorat KSKK Madrasah Kemenag RI",
-      "Al-Khalili, Jim. The House of Wisdom (2011)",
+      "Buku Teks SKI MA Kelas XI (Kemenag RI)",
+      "Dimitri Gutas, Greek Thought, Arabic Culture (1998)",
     ],
   },
   {
     id: "writing-tools",
-    levelId: "level-1",
-    name: "Qalam & Industri Kertas",
-    category: "Tradisi Literasi & Dokumentasi",
-    period: "Abad ke-8 – 9 M (Pasca-751 M hingga Pabrik Kertas Baghdad 794 M)",
-    quickInfo: "Revolusi Penulisan, Kertas, dan Pasar Buku",
+    levelId: 1,
+    category: "Teknologi Literasi",
+    title: "Peralatan Tulis & Kertas",
+    subtitle: "Revolusi Buku & Pasar Ilmu di Baghdad",
+    era: "Abad ke-8 M",
+    imagePath: "/assets/items/writing-tools.png",
     description:
-      "Setelah teknik pembuatan kertas dipelajari di Samarkand pasca-751 M, pabrik kertas pertama di Baghdad didirikan sekitar tahun 794 M. Kertas jauh lebih murah dan kuat dibandingkan papirus atau perkamen kulit. Bersama qalam (pena buluh) dan tinta, produksi buku melesat tajam hingga melahirkan kawasan Suq al-Warraqin (Pasar Penyalin & Penjual Buku) yang memiliki lebih dari seratus toko buku.",
-    keyFigures: [
-      "Al-Fadl ibn Yahya al-Barmaki (Penggagas pabrik kertas di Baghdad)",
-      "Ibn al-Nadim (Penulis katalog buku Al-Fihrist)",
-    ],
+      "Masuknya teknologi pembuatan kertas ke dunia Islam dan berdirinya pabrik kertas di Baghdad pada akhir abad ke-8 M mengubah wajah pendidikan. Dibandingkan kulit perkamen yang mahal atau papirus yang rapuh, kertas lebih kuat, murah, dan mudah dijilid menjadi kitab sehingga budaya membaca dan menulis tumbuh pesat di kalangan masyarakat.",
+    keyFigures: ["Al-Fadl ibn Yahya", "Para Warraq (Penyalin & Penjual Buku)"],
     keyFacts: [
-      "Membuat ilmu pengetahuan tidak lagi terbatas di lingkungan istana, tetapi mudah diakses pelajar dan masyarakat umum.",
-      "Mendorong penulisan kitab-kitab besar ilmu agama (tafsir, hadis, fikih) sekaligus ensiklopedia sains.",
-      "Melahirkan tradisi isnad dan pencatatan sumber rujukan sebagai bentuk kejujuran ilmiah.",
+      "Pasar Suq al-Warraqin di Baghdad menampung ratusan toko buku dan tempat diskusi ulama.",
+      "Memungkinkan berdirinya perpustakaan publik dan madrasah yang terjangkau.",
     ],
-    moderateValue:
-      "Amanah Ilmiah: Tradisi mencatat sumber secara jujur dan menyebarkan buku secara luas mencerminkan etika akademik yang menjunjung kebenaran dan keterbukaan akses belajar.",
-    image: "/assets/items/writing-tools.png",
+    moderateValue: {
+      key: "tawazun",
+      label: "Tawazun (Keseimbangan)",
+      explanation:
+        "Menyeimbangkan kemajuan teknologi media tulis dengan tradisi sanad keilmuan, hafalan, dan adab menuntut ilmu.",
+    },
     sources: [
-      "Bloom, Jonathan. Paper Before Print (2001)",
-      "Buku SKI MA Kelas XI, Kemenag RI",
+      "Buku Teks SKI MA Kelas XI (Kemenag RI)",
+      "Jonathan Bloom, Paper Before Print (2001)",
     ],
   },
-
-  // ================= LEVEL 2: THE GREAT SCHOLARS =================
   {
     id: "algebra",
-    levelId: "level-2",
-    name: "Kitab Al-Jabr",
-    category: "Matematika & Komputasi",
-    period: "Abad ke-9 M (~780–850 M, Baghdad)",
-    quickInfo: "Fondasi Ilmu Aljabar, Angka Nol, dan Algoritma",
+    levelId: 2,
+    category: "Matematika",
+    title: "Kitab Al-Jabr",
+    subtitle: "Fondasi Aljabar & Algoritma Modern",
+    era: "Abad ke-9 M",
+    imagePath: "/assets/items/algebra.png",
     description:
-      "Muhammad ibn Musa al-Khwarizmi adalah matematikawan besar yang berkarya di Bayt al-Hikmah. Melalui kitabnya 'Al-Kitab al-Mukhtasar fi Hisab al-Jabr wal-Muqabalah', ia menyusun aljabar sebagai cabang matematika sistematis yang mandiri. Dalam risalah lainnya, ia memperkenalkan sistem angka Hindu-Arab (0–9) dan sistem desimal ke dunia Barat. Pelafalan Latin namanya, 'Algoritmi', menjadi asal kata 'algoritma' pada komputer modern.",
-    keyFigures: [
-      "Muhammad ibn Musa al-Khwarizmi (~780–850 M)",
-    ],
+      "Muhammad ibn Musa al-Khawarizmi menulis kitab monumental 'Al-Kitab al-Mukhtashar fi Hisab al-Jabr wal-Muqabalah' di Baghdad. Karya ini memperkenalkan metode sistematis menyelesaikan persamaan linear dan kuadrat, serta menjadi asal-usul istilah 'Algebra' (Aljabar) dan 'Algoritma' dari pelatinan namanya.",
+    keyFigures: ["Muhammad ibn Musa al-Khawarizmi"],
     keyFacts: [
-      "Istilah 'Aljabar' berasal dari kata 'al-jabr' (pemulihan/penyeimbangan persamaan) dalam judul kitabnya.",
-      "Mempopulerkan konsep angka nol (sifr) yang memudahkan perhitungan matematis kompleks.",
-      "Ditulis untuk memecahkan persoalan nyata: pembagian waris (faraid), wasiat, perdagangan, dan pengukuran luas tanah.",
+      "Al-Khawarizmi juga memopulerkan sistem angka desimal Hindu-Arab dan konsep nol.",
+      "Rumusan aljabarnya langsung digunakan untuk menghitung pembagian waris, perdagangan, dan pengukuran tanah.",
     ],
-    moderateValue:
-      "Tawazun (Keseimbangan): Al-Khwarizmi membuktikan bahwa sains rasional dan hukum syariat berjalan seiring—matematika dikembangkan untuk mewujudkan keadilan sosial dalam muamalah dan pembagian waris.",
-    image: "/assets/items/algebra.png",
+    moderateValue: {
+      key: "rahmatan-lil-alamin",
+      label: "Rahmatan lil 'Alamin",
+      explanation:
+        "Ilmu matematika dikembangkan bukan untuk menara gading, melainkan untuk memecahkan persoalan nyata dan keadilan di tengah masyarakat.",
+    },
     sources: [
-      "Buku SKI MA Kelas XI, Direktorat KSKK Madrasah Kemenag RI",
-      "Rashed, Roshdi. Al-Khwarizmi: The Beginnings of Algebra (2009)",
+      "Buku Teks SKI MA Kelas XI (Kemenag RI)",
+      "Roshdi Rashed, The Development of Arabic Mathematics (1994)",
     ],
   },
   {
     id: "astrolabe",
-    levelId: "level-2",
-    name: "Astrolab",
+    levelId: 2,
     category: "Astronomi & Navigasi",
-    period: "Abad ke-8 – 10 M (Baghdad & Raqqah)",
-    quickInfo: "Instrumen Presisi Pengukur Posisi Benda Langit",
+    title: "Astrolabe",
+    subtitle: "Instrumen Pengukur Langit & Arah Kiblat",
+    era: "Abad ke-9 – ke-11 M",
+    imagePath: "/assets/items/astrolabe.png",
     description:
-      "Astrolab adalah instrumen astronomi logam yang disempurnakan secara presisi oleh ilmuwan Muslim masa Abbasiyah, seperti Muhammad ibn Ibrahim al-Fazari dan Abu Abdullah al-Battani. Alat ini berfungsi seperti 'komputer analog' kuno untuk mengukur ketinggian matahari dan bintang, menentukan posisi geografis saat berlayar, menghitung awal waktu salat, serta memperkirakan arah kiblat secara akurat.",
-    keyFigures: [
-      "Muhammad ibn Ibrahim al-Fazari (Perintis pembuat astrolab di dunia Islam)",
-      "Abu Abdullah al-Battani (~858–929 M, astronom & ahli trigonometri)",
-    ],
+      "Astrolabe adalah komputer analog kuno yang disempurnakan secara luar biasa oleh astronom Muslim masa Abbasiyah. Dengan piringan kuningan berukir presisi, alat ini mampu menentukan tinggi benda langit, waktu terbit-terbenam matahari, waktu salat, arah kiblat, hingga navigasi pelayaran samudra.",
+    keyFigures: ["Muhammad al-Fazari", "Al-Battani", "Mariam al-Asturlabi"],
     keyFacts: [
-      "Al-Battani menggunakan instrumen astronomi untuk menghitung panjang tahun matahari dengan sangat akurat (365 hari, 5 jam, 46 menit, 24 detik).",
-      "Karya astronomi al-Battani (Kitab al-Zij) dikutip oleh astronom Eropa seperti Copernicus dan Tycho Brahe.",
-      "Menghubungkan ketelitian matematika trigonometri dengan kebutuhan praktis ibadah sehari-hari.",
+      "Mariam al-Asturlabi di abad ke-10 M dikenal sebagai perajin astrolabe yang sangat teliti.",
+      "Data pengamatan Al-Battani tentang panjang tahun matahari jauh lebih akurat dari catatan sebelumnya.",
     ],
-    moderateValue:
-      "Harmoni Iman & Akal: Pengembangan instrumen teknologi empiris dimanfaatkan untuk menyempurnakan pelaksanaan ibadah tanpa pernah mempertentangkan agama dengan kemajuan sains.",
-    image: "/assets/items/astrolabe.png",
+    moderateValue: {
+      key: "tawazun",
+      label: "Tawazun (Keseimbangan)",
+      explanation:
+        "Memadukan kebutuhan ibadah spiritual umat Islam dengan ketelitian observasi sains empiris.",
+    },
     sources: [
-      "King, David A. In Synchrony with the Heavens (2004)",
-      "Buku SKI MA Kelas XI, Kemenag RI",
+      "Buku Teks SKI MA Kelas XI (Kemenag RI)",
+      "George Saliba, Islamic Science and the Making of the European Renaissance (2007)",
     ],
   },
   {
     id: "scientific-work",
-    levelId: "level-2",
-    name: "Kompendium Karya Ilmiah",
+    levelId: 2,
     category: "Kedokteran & Metode Ilmiah",
-    period: "Abad ke-9 – 11 M (Tradisi Ilmuwan Era Abbasiyah)",
-    quickInfo: "Rujukan Kedokteran Klinis dan Metode Eksperimen",
+    title: "Karya Ilmiah & Kedokteran",
+    subtitle: "Al-Qanun fi al-Thibb & Metode Eksperimen",
+    era: "Abad ke-10 – ke-11 M",
+    imagePath: "/assets/items/scientific-work.png",
     description:
-      "Tradisi keilmuan era Abbasiyah melahirkan karya-karya yang mengubah cara manusia meneliti. Di bidang kedokteran, Abu Bakar al-Razi memelopori pengamatan klinis di rumah sakit (Bimaristan) serta membedakan penyakit cacar dan campak, sementara Ibnu Sina menulis 'Al-Qanun fi al-Tibb' yang menjadi buku ajar medis di Eropa hingga abad ke-17. Di bidang fisika, Ibnu al-Haytsam melalui 'Kitab al-Manazir' merintis metode ilmiah berbasis hipotesis dan eksperimen.",
-    keyFigures: [
-      "Abu Bakar al-Razi (~865–925 M, penulis Al-Hawi)",
-      "Ibnu Sina / Avicenna (980–1037 M, penulis Al-Qanun fi al-Tibb)",
-      "Ibnu al-Haytsam / Alhazen (965–1040 M, Bapak Optika & Metode Ilmiah)",
-    ],
+      "Dunia kedokteran dan sains eksperimental mengalami lompatan besar. Al-Razi memelopori diagnosis klinis dan membedakan cacar dengan campak; Ibnu Sina menyusun ensiklopedia medis Al-Qanun fi al-Thibb; sementara Ibnu al-Haytsam merumuskan metode ilmiah berbasis hipotesis dan eksperimen berulang dalam Kitab al-Manazir.",
+    keyFigures: ["Ibnu Sina", "Abu Bakr al-Razi", "Ibnu al-Haytsam"],
     keyFacts: [
-      "Bimaristan (rumah sakit masa Abbasiyah) melayani pasien secara gratis, memiliki ruang isolasi, dan menjadi tempat praktik mahasiswa kedokteran.",
-      "Ibnu al-Haytsam membuktikan bahwa penglihatan terjadi karena cahaya memantul dari benda masuk ke mata (prinsip dasar kamera).",
-      "Menekankan pembuktian empiris (tajribah), bukan sekadar dugaan atau mitos.",
+      "Al-Qanun fi al-Thibb menjadi buku ajar utama kedokteran di Asia dan Eropa hingga abad ke-17.",
+      "Ibnu al-Haytsam membuktikan bahwa cahaya memantul dari objek ke mata melalui eksperimen kamera obscura.",
     ],
-    moderateValue:
-      "I'tidal (Objektif & Kemanusiaan): Rumah sakit dan ilmu kedokteran Islam dibangun untuk melayani dan menyelamatkan nyawa setiap manusia secara adil tanpa membedakan suku, status, maupun agama.",
-    image: "/assets/items/scientific-work.png",
+    moderateValue: {
+      key: "berpikir-kritis",
+      label: "Berpikir Kritis & Pembuktian",
+      explanation:
+        "Kebenaran ilmiah diuji melalui observasi, eksperimen jujur, dan kerendahan hati untuk mengoreksi teori lama.",
+    },
     sources: [
-      "Buku SKI MA Kelas XI, Direktorat KSKK Madrasah Kemenag RI",
-      "Saliba, George. Islamic Science and the Making of the European Renaissance (2007)",
+      "Buku Teks SKI MA Kelas XI (Kemenag RI)",
+      "Howard R. Turner, Science in Medieval Islam (1997)",
     ],
   },
-
-  // ================= LEVEL 3: LEGACY OF KNOWLEDGE =================
   {
     id: "geometry",
-    levelId: "level-3",
-    name: "Geometri & Simetri",
-    category: "Matematika Terapan & Arsitektur",
-    period: "Abad ke-9 – 11 M (Baghdad & Persia)",
-    quickInfo: "Sinergi Matematika, Rekayasa, dan Seni Islami",
+    levelId: 3,
+    category: "Geometri & Arsitektur",
+    title: "Geometri & Arsitektur Islam",
+    subtitle: "Harmoni Keteraturan, Proporsi & Keindahan",
+    era: "Abad ke-9 – ke-12 M",
+    imagePath: "/assets/items/geometry.png",
     description:
-      "Para matematikawan era Abbasiyah seperti Abu al-Wafa al-Buzjani dan Umar al-Khayyam menjembatani teori matematika dengan praktik lapangan. Al-Buzjani menulis panduan geometri praktis bagi para arsitek dan perajin di Baghdad. Pengetahuan geometri ini diterapkan dalam merancang struktur kubah masjid, jembatan lengkung, sistem kanal irigasi, hingga ornamen bintang simetris yang presisi.",
-    keyFigures: [
-      "Abu al-Wafa al-Buzjani (940–998 M, matematikawan & astronom Baghdad)",
-      "Umar al-Khayyam (1048–1131 M, ahli geometri & persamaan kubik)",
-    ],
+      "Matematikawan Muslim seperti Abu al-Wafa al-Buzjani menjembatani geometri teoretis dengan kebutuhan praktis arsitek dan perajin. Pola bintang simetris, kubah, dan tata ruang rumah sakit (bimaristan) maupun madrasah dirancang mengikuti prinsip proporsi geometris yang harmonis.",
+    keyFigures: ["Abu al-Wafa al-Buzjani", "Umar Khayyam"],
     keyFacts: [
-      "Al-Buzjani menyusun tabel trigonometri dengan ketelitian tinggi serta memperkenalkan fungsi tangen dan sekan.",
-      "Pola geometris bintang (girih) dibuat menggunakan konstruksi jangka dan penggaris tanpa skala berdasarkan prinsip matematika murni.",
-      "Menunjukkan eratnya kolaborasi antara ilmuwan teoretis dan pekerja seni/arsitek di masyarakat.",
+      "Buku 'Kitab fi ma Yahtaj ilayh al-Sani min A'mal al-Handasah' menjadi panduan geometri bagi arsitek dan seniman.",
+      "Rumah sakit (Bimaristan) di Baghdad memiliki ruang perawatan terpisah, apotek, dan taman pemulihan.",
     ],
-    moderateValue:
-      "Keseimbangan Estetika & Nalar: Pola geometris yang teratur dan simetris mencerminkan pandangan Islam yang menghargai ketertiban, keindahan, serta keselarasan antara fungsi dan seni.",
-    image: "/assets/items/geometry.png",
+    moderateValue: {
+      key: "itidal",
+      label: "I'tidal (Keadilan & Proporsionalitas)",
+      explanation:
+        "Menempatkan segala sesuatu secara proporsional, tertib, seimbang, dan bermanfaat tanpa sikap berlebihan.",
+    },
     sources: [
-      "Ozdural, Alpay. Mathematics and Arts: Connections between Theory and Practice (2000)",
-      "Buku SKI MA Kelas XI, Kemenag RI",
+      "Buku Teks SKI MA Kelas XI (Kemenag RI)",
+      "Gülru Necipoğlu, The Topkapı Scroll: Geometry and Ornament in Islamic Architecture (1995)",
     ],
   },
   {
     id: "star-map",
-    levelId: "level-3",
-    name: "Peta Bintang & Observatorium",
-    category: "Riset Astronomi Empiris",
-    period: "Abad ke-9 – 10 M (Baghdad, Damaskus & Shiraz)",
-    quickInfo: "Pengamatan Langit Sistematis dan Koreksi Ilmiah",
+    levelId: 3,
+    category: "Astronomi Observasional",
+    title: "Peta Bintang & Observatorium",
+    subtitle: "Katalog Langit Kitab Suwar al-Kawakib",
+    era: "Abad ke-10 M",
+    imagePath: "/assets/items/star-map.png",
     description:
-      "Pada masa Khalifah al-Ma'mun, dibangun observatorium negara di Syammasiyah (Baghdad) dan Gunung Qasiyun (Damaskus). Tim astronomnya melakukan pengukuran langsung untuk menguji data astronomi lama, menghasilkan tabel 'Zij al-Mumtahan', dan mengukur panjang satu derajat garis bujur bumi di Dataran Sinjar. Tradisi ini dilanjutkan Abdurrahman al-Sufi lewat 'Kitab Suwar al-Kawakib' (964 M) yang memetakan 48 rasi bintang beserta catatan awal tentang Galaksi Andromeda.",
-    keyFigures: [
-      "Tim Astronom Syammasiyah (era Khalifah al-Ma'mun)",
-      "Abdurrahman al-Sufi (903–986 M, penulis Kitab Suwar al-Kawakib)",
-    ],
+      "Abd al-Rahman al-Sufi menyusun 'Kitab Suwar al-Kawakib al-Tsabitah' (Book of Fixed Stars) yang memetakan 48 rasi bintang beserta magnitudo dan posisi akuratnya. Sementara itu, Al-Biruni mengukur keliling bumi menggunakan trigonometri dan puncak gunung dengan tingkat akurasi yang mengagumkan.",
+    keyFigures: ["Abd al-Rahman al-Sufi", "Abu Rayhan al-Biruni"],
     keyFacts: [
-      "Pengukuran keliling bumi oleh tim al-Ma'mun di Dataran Sinjar menghasilkan angka yang sangat mendekati perhitungan modern.",
-      "Al-Sufi menjadi salah satu ilmuwan pertama yang mendokumentasikan Galaksi Andromeda sebagai 'awan kecil' dengan mata telanjang.",
-      "Banyak nama bintang modern hingga kini berasal dari bahasa Arab, seperti Aldebaran, Altair, Betelgeuse, dan Rigel.",
+      "Al-Sufi mencatat pengamatan awal galaksi Andromeda ('awan kecil') berabad-abad sebelum teleskop ditemukan.",
+      "Banyak nama bintang modern seperti Aldebaran, Altair, Betelgeuse, dan Vega berasal dari bahasa Arab.",
     ],
-    moderateValue:
-      "Berpikir Kritis & Anti-Taklid: Para ilmuwan tidak menerima teori lama secara membabi buta, melainkan berani menguji ulang dan mengoreksi kekeliruan berdasarkan bukti pengamatan nyata.",
-    image: "/assets/items/star-map.png",
+    moderateValue: {
+      key: "rahmatan-lil-alamin",
+      label: "Rahmatan lil 'Alamin",
+      explanation:
+        "Pengetahuan astronomi dan geografi dibagikan secara terbuka untuk manfaat pelayaran, penanggalan, dan peradaban manusia.",
+    },
     sources: [
-      "Sayili, Aydin. The Observatory in Islam (1960)",
-      "Buku SKI MA Kelas XI, Kemenag RI",
+      "Buku Teks SKI MA Kelas XI (Kemenag RI)",
+      "David A. King, Astronomy in the Service of Islam (1993)",
     ],
   },
   {
     id: "legacy-of-knowledge",
-    levelId: "level-3",
-    name: "Lentera Warisan Ilmu",
-    category: "Kontribusi Peradaban Global",
-    period: "Abad ke-8 – 13 M (Baghdad, Andalusia hingga Eropa)",
-    quickInfo: "Cahaya Ilmu bagi Seluruh Peradaban Manusia",
+    levelId: 3,
+    category: "Warisan Peradaban Global",
+    title: "Warisan Ilmu Lintas Peradaban",
+    subtitle: "Jembatan Menuju Kebangkitan Ilmu Dunia",
+    era: "Abad ke-11 – ke-13 M",
+    imagePath: "/assets/items/legacy-of-knowledge.png",
     description:
-      "Masa keemasan Daulah Abbasiyah menunjukkan kemajuan peradaban yang utuh: ilmu agama berkembang pesat (lahirnya para imam mazhab fikih dan kodifikasi hadis seperti karya Imam Bukhari dan Imam Muslim) beriringan dengan kemajuan sains. Karya-karya ilmiah tersebut kemudian menyebar hingga Kordoba (Andalusia) dan Sisilia, lalu diterjemahkan ke bahasa Latin di Toledo pada abad ke-12 M dan turut memicu kebangkitan ilmu pengetahuan modern di Eropa.",
-    keyFigures: [
-      "Para Imam Mazhab & Perawi Hadis era Abbasiyah (Imam Syafi'i, Imam Ahmad, Imam Bukhari, Imam Muslim)",
-      "Para penerjemah dan ilmuwan lintas peradaban di Baghdad, Kordoba, dan Toledo",
-    ],
+      "Karya-karya besar ilmuwan era Abbasiyah diterjemahkan ke dalam bahasa Latin melalui pusat-pusat keilmuan seperti Toledo dan Sisilia. Perpaduan filsafat, kedokteran, optik, dan matematika dari dunia Islam menjadi fondasi penting bagi lahirnya universitas-universitas awal dan era Renaisans di Eropa.",
+    keyFigures: ["Ibnu Rusyd", "Al-Idrisi", "Al-Kindi"],
     keyFacts: [
-      "Ilmu agama (naqli) dan ilmu umum (aqli) tumbuh berdampingan tanpa saling meniadakan.",
-      "Pusat keilmuan di Andalusia (Kordoba) dan Sisilia menjadi jembatan utama masuknya sains Islam ke Eropa.",
-      "Mewariskan budaya universitas, perpustakaan umum, rumah sakit klinis, dan metode ilmiah modern.",
+      "Peta dunia karya Al-Idrisi (Tabula Rogeriana) memadukan tradisi geografi Islam dan Eropa.",
+      "Menunjukkan bahwa kemajuan ilmu lahir dari dialog damai dan saling belajar antarperadaban.",
     ],
-    moderateValue:
-      "Rahmatan lil 'Alamin: Ilmu pengetahuan dalam Islam tidak dimonopoli untuk satu kelompok, melainkan dibagikan secara terbuka sebagai rahmat bagi kemajuan seluruh umat manusia.",
-    image: "/assets/items/legacy-of-knowledge.png",
+    moderateValue: {
+      key: "tasamuh",
+      label: "Tasamuh & Kolaborasi Global",
+      explanation:
+        "Ilmu pengetahuan menjadi jembatan dialog damai, saling menghormati, dan kerja sama antarbangsa menuju kebaikan bersama.",
+    },
     sources: [
-      "Buku SKI MA Kelas XI, Direktorat KSKK Madrasah Kemenag RI",
-      "Nasr, Seyyed Hossein. Science and Civilization in Islam (1968)",
+      "Buku Teks SKI MA Kelas XI (Kemenag RI)",
+      "George Saliba, Islamic Science and the Making of the European Renaissance (2007)",
     ],
   },
 ];
+
+export function getItemsByLevel(levelId: LevelId): HistoricalItem[] {
+  return HISTORICAL_ITEMS.filter((item) => item.levelId === levelId);
+}
+
+export function getItemById(itemId: string): HistoricalItem | undefined {
+  return HISTORICAL_ITEMS.find((item) => item.id === itemId);
+}

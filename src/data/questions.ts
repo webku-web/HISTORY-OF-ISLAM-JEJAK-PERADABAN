@@ -1,229 +1,231 @@
-import { QuizQuestion } from "@/types/game";
+import type { LevelId, QuizQuestion } from "@/types/game";
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
-  // ================= LEVEL 1: BAGHDAD (5 SOAL) =================
+  // Level 1: Baghdad: The City of Knowledge (5 soal placeholder)
   {
-    id: "q1-1",
-    levelId: "level-1",
-    type: "multiple_choice",
+    id: "q-1-1",
+    levelId: 1,
+    type: "multiple-choice",
     question:
-      "Lembaga keilmuan di Baghdad yang berawal dari perpustakaan istana Harun al-Rasyid lalu dikembangkan Khalifah al-Ma'mun menjadi pusat penerjemahan dan riset adalah...",
+      "Lembaga riset, perpustakaan, dan pusat penerjemahan terkenal di Baghdad pada masa Daulah Abbasiyah disebut...",
     options: [
       "Bayt al-Hikmah",
-      "Universitas Al-Qarawiyyin",
-      "Madrasah Nizamiyah",
       "Darul Arqam",
+      "Universitas Al-Azhar",
+      "Observatorium Maragheh",
     ],
-    correctAnswer: 0,
+    correctIndex: 0,
     explanation:
-      "Bayt al-Hikmah di Baghdad menjadi jantung intelektual Daulah Abbasiyah yang menggabungkan perpustakaan, akademi penerjemahan, dan forum riset ilmuwan lintas disiplin.",
+      "Bayt al-Hikmah didirikan di Baghdad dan mencapai puncak kejayaannya pada masa Khalifah al-Ma'mun.",
   },
   {
-    id: "q1-2",
-    levelId: "level-1",
-    type: "multiple_choice",
+    id: "q-1-2",
+    levelId: 1,
+    type: "multiple-choice",
     question:
-      "Pada era Harakatut Tarjamah, para cendekiawan seperti Hunayn ibn Ishaq dan Thabit ibn Qurra menerjemahkan karya filsafat dan sains ke dalam bahasa Arab terutama dari bahasa...",
+      "Tokoh penerjemah terkemuka di Bayt al-Hikmah yang menerjemahkan banyak karya medis dan filsafat Yunani adalah...",
     options: [
-      "Yunani, Persia, dan Sanskerta",
-      "Spanyol, Portugis, dan Inggris",
-      "Jepang, Mandarin, dan Korea",
-      "Jerman, Prancis, dan Rusia",
-    ],
-    correctAnswer: 0,
-    explanation:
-      "Gerakan penerjemahan menyerap khazanah ilmu dari Yunani (filsafat & medis), Persia (sastra & astronomi), serta India/Sanskerta (matematika & sistem angka), lalu mengembangkannya secara kritis.",
-  },
-  {
-    id: "q1-3",
-    levelId: "level-1",
-    type: "multiple_choice",
-    question:
-      "Berdirinya pabrik kertas di Baghdad sekitar tahun 794 M berdampak besar terhadap tradisi literasi Islam, salah satunya ditandai dengan munculnya...",
-    options: [
-      "Larangan menyalin buku di luar istana",
-      "Kawasan Suq al-Warraqin (pasar buku dan penyalin manuskrip) yang memudahkan masyarakat mengakses ilmu",
-      "Penggantian seluruh buku menjadi prasasti batu",
-      "Penutupan perpustakaan umum bagi pelajar",
-    ],
-    correctAnswer: 1,
-    explanation:
-      "Kertas yang lebih terjangkau dibandingkan perkamen dan papirus memicu ledakan produksi buku serta tumbuhnya Suq al-Warraqin dengan lebih dari 100 toko buku di Baghdad.",
-  },
-  {
-    id: "q1-4",
-    levelId: "level-1",
-    type: "true_false",
-    question:
-      "Benar atau Salah: Di Bayt al-Hikmah, hanya cendekiawan yang berasal dari satu etnis dan agama tertentu saja yang diizinkan terlibat dalam penerjemahan dan penelitian.",
-    options: ["Benar", "Salah"],
-    correctAnswer: 1,
-    explanation:
-      "Salah. Bayt al-Hikmah mencerminkan nilai Islam moderat (tasamuh): ilmuwan Muslim, Kristen (seperti Hunayn ibn Ishaq), dan berbagai latar belakang bekerja sama secara terbuka demi kemajuan ilmu.",
-  },
-  {
-    id: "q1-5",
-    levelId: "level-1",
-    type: "comprehension",
-    question:
-      "Sikap moderat apa yang paling tepat diteladani pelajar masa kini dari semangat Gerakan Penerjemahan di Baghdad?",
-    options: [
-      "Menolak seluruh ilmu pengetahuan yang berasal dari luar dunia Islam",
-      "Meniru budaya asing sepenuhnya tanpa menyaring nilai-nilainya",
-      "Terbuka mempelajari ilmu yang bermanfaat dari berbagai peradaban secara kritis tanpa kehilangan jati diri",
-      "Membatasi akses buku dan literasi hanya untuk kalangan pejabat",
-    ],
-    correctAnswer: 2,
-    explanation:
-      "Cendekiawan Abbasiyah menunjukkan sikap inklusif sekaligus kritis: mengambil ilmu bermanfaat dari mana saja, mengkajinya dengan nalar sehat, lalu mengembangkannya sesuai nilai keislaman.",
-  },
-
-  // ================= LEVEL 2: THE GREAT SCHOLARS (5 SOAL) =================
-  {
-    id: "q2-1",
-    levelId: "level-2",
-    type: "multiple_choice",
-    question:
-      "Ilmuwan Bayt al-Hikmah yang menulis 'Al-Kitab al-Mukhtasar fi Hisab al-Jabr wal-Muqabalah', mempopulerkan angka nol (sifr), dan namanya menjadi asal istilah 'algoritma' adalah...",
-    options: [
+      "Hunayn ibn Ishaq",
       "Ibnu Khaldun",
-      "Muhammad ibn Musa al-Khwarizmi",
-      "Imam Al-Ghazali",
-      "Al-Farabi",
-    ],
-    correctAnswer: 1,
-    explanation:
-      "Muhammad ibn Musa al-Khwarizmi (~780–850 M) adalah Bapak Aljabar. Pelafalan Latin namanya (Algoritmi) menjadi asal istilah 'algoritma' yang mendasari ilmu komputer modern.",
-  },
-  {
-    id: "q2-2",
-    levelId: "level-2",
-    type: "multiple_choice",
-    question:
-      "Instrumen astronomi yang dikembangkan oleh al-Fazari dan dimanfaatkan dalam riset al-Battani untuk mengukur posisi benda langit, navigasi, waktu salat, dan arah kiblat adalah...",
-    options: ["Mikroskop", "Astrolab", "Termometer", "Barometer"],
-    correctAnswer: 1,
-    explanation:
-      "Astrolab merupakan instrumen ukur astronomi presisi masa Abbasiyah yang memadukan sains matematika dengan kebutuhan praktis ibadah dan pelayaran.",
-  },
-  {
-    id: "q2-3",
-    levelId: "level-2",
-    type: "multiple_choice",
-    question:
-      "Pasangan ilmuwan Muslim era Abbasiyah beserta kontribusi utamanya yang paling tepat berikut ini adalah...",
-    options: [
-      "Ibnu Sina menulis Al-Qanun fi al-Tibb (kedokteran) dan Ibnu al-Haytsam menulis Kitab al-Manazir (optika & metode ilmiah)",
-      "Al-Khwarizmi menulis kitab kedokteran dan Ibnu Sina menemukan mesin uap",
-      "Al-Razi menyusun peta bintang dan al-Battani menulis kamus sastra",
-      "Ibnu al-Haytsam mendirikan pabrik kertas dan al-Fazari menulis buku sejarah Eropa",
-    ],
-    correctAnswer: 0,
-    explanation:
-      "Ibnu Sina dikenal melalui ensiklopedia kedokteran 'Al-Qanun fi al-Tibb', sedangkan Ibnu al-Haytsam melalui 'Kitab al-Manazir' memelopori ilmu optika dan metode eksperimen ilmiah.",
-  },
-  {
-    id: "q2-4",
-    levelId: "level-2",
-    type: "true_false",
-    question:
-      "Benar atau Salah: Rumah sakit (Bimaristan) pada masa Abbasiyah seperti yang dikembangkan di era al-Razi hanya boleh merawat pasien kaya dari kalangan tertentu saja.",
-    options: ["Benar", "Salah"],
-    correctAnswer: 1,
-    explanation:
-      "Salah. Bimaristan melayani pasien dari berbagai lapisan masyarakat secara adil dan gratis tanpa membedakan status sosial maupun agama—mencerminkan nilai kemanusiaan (i'tidal).",
-  },
-  {
-    id: "q2-5",
-    levelId: "level-2",
-    type: "comprehension",
-    question:
-      "Bagaimana karya al-Khwarizmi dalam menyusun aljabar untuk perhitungan waris (faraid) dan penyempurnaan astrolab untuk waktu salat mencerminkan nilai tawazun?",
-    options: [
-      "Mereka memisahkan secara mutlak antara ajaran agama dan akal sehat",
-      "Mereka meninggalkan kewajiban ibadah demi fokus pada penelitian",
-      "Mereka menyeimbangkan nilai keimanan dan sains rasional agar saling menguatkan demi kemaslahatan umat",
-      "Mereka melarang penggunaan alat ukur ilmiah dalam urusan ibadah",
-    ],
-    correctAnswer: 2,
-    explanation:
-      "Nilai tawazun (keseimbangan) tampak dari harmoni antara syariat dan sains: matematika serta astronomi dikembangkan untuk membantu keadilan sosial dan ketepatan ibadah.",
-  },
-
-  // ================= LEVEL 3: LEGACY OF KNOWLEDGE (5 SOAL) =================
-  {
-    id: "q3-1",
-    levelId: "level-3",
-    type: "multiple_choice",
-    question:
-      "Matematikawan Baghdad yang menyusun panduan geometri praktis bagi para arsitek dan perajin serta mengembangkan tabel trigonometri dengan ketelitian tinggi adalah...",
-    options: [
-      "Abu al-Wafa al-Buzjani",
-      "Ibnu Battutah",
-      "Thariq ibn Ziyad",
+      "Imam Syafi'i",
       "Salahuddin al-Ayyubi",
     ],
-    correctAnswer: 0,
+    correctIndex: 0,
     explanation:
-      "Abu al-Wafa al-Buzjani (940–998 M) menghubungkan teori geometri dengan praktik arsitektur, jembatan, irigasi, dan seni pola bintang simetris di Baghdad.",
+      "Hunayn ibn Ishaq dikenal sebagai penerjemah ulung di Bayt al-Hikmah yang menguasai bahasa Arab, Yunani, dan Suryani.",
   },
   {
-    id: "q3-2",
-    levelId: "level-3",
-    type: "multiple_choice",
+    id: "q-1-3",
+    levelId: 1,
+    type: "multiple-choice",
     question:
-      "Salah satu prestasi penting dari Observatorium Syammasiyah (masa al-Ma'mun) dan karya Abdurrahman al-Sufi (Kitab Suwar al-Kawakib) adalah...",
+      "Faktor teknologi yang sangat mempercepat penyebaran buku dan literasi di Baghdad pada abad ke-8 M adalah...",
     options: [
-      "Menyusun data empiris tabel bintang (Zij al-Mumtahan), mengukur keliling bumi, dan memetakan 48 rasi bintang termasuk Galaksi Andromeda",
-      "Membangun benteng pertahanan di sepanjang Sungai Nil",
-      "Menciptakan kompas digital berbasis satelit",
-      "Menghapus seluruh catatan astronomi dari peradaban kuno",
+      "Penggunaan kertas dan pendirian pabrik kertas",
+      "Penemuan mesin cetak uap",
+      "Penggunaan daun lontar",
+      "Ukiran prasasti batu",
     ],
-    correctAnswer: 0,
+    correctIndex: 0,
     explanation:
-      "Observatorium Syammasiyah melakukan pengukuran langsung derajat garis bujur bumi di Dataran Sinjar, sementara al-Sufi memetakan rasi bintang secara teliti hingga mencatat pengamatan awal Galaksi Andromeda.",
+      "Kertas membuat produksi kitab dan manuskrip jauh lebih murah, cepat, dan mudah diakses oleh masyarakat luas.",
   },
   {
-    id: "q3-3",
-    levelId: "level-3",
-    type: "multiple_choice",
+    id: "q-1-4",
+    levelId: 1,
+    type: "true-false",
     question:
-      "Jalur utama yang membuat karya-karya ilmiah era Abbasiyah tersebar luas dan turut memicu kebangkitan ilmu pengetahuan (Renaisans) di Eropa adalah...",
-    options: [
-      "Penerjemahan karya ilmuwan Muslim ke bahasa Latin melalui pusat keilmuan seperti Andalusia (Kordoba/Toledo) dan Sisilia",
-      "Penutupan seluruh jalur perdagangan dan pendidikan antarbenua",
-      "Penghancuran seluruh perpustakaan di wilayah Mediterania",
-      "Pengiriman eksklusif buku hanya melalui jalur udara",
-    ],
-    correctAnswer: 0,
-    explanation:
-      "Karya-karya dari Baghdad menyebar ke Andalusia dan Sisilia, lalu diterjemahkan ke bahasa Latin di Toledo pada abad ke-12 M dan menjadi rujukan universitas-universitas awal di Eropa.",
-  },
-  {
-    id: "q3-4",
-    levelId: "level-3",
-    type: "true_false",
-    question:
-      "Benar atau Salah: Pada masa keemasan Daulah Abbasiyah, pesatnya perkembangan sains (ilmu aqli) menyebabkan ilmu-ilmu agama (ilmu naqli) seperti hadis dan fikih terhenti.",
+      "Benar atau Salah: Gerakan penerjemahan pada masa Daulah Abbasiyah hanya menerima karya dari penulis Muslim saja.",
     options: ["Benar", "Salah"],
-    correctAnswer: 1,
+    correctIndex: 1,
     explanation:
-      "Salah. Justru pada masa Abbasiyah keduanya berkembang pesat secara berdampingan—lahir para imam mazhab fikih serta kodifikasi kitab hadis utama seperti karya Imam Bukhari dan Imam Muslim.",
+      "Salah. Para ulama dan ilmuwan Abbasiyah bersikap terbuka dengan menerjemahkan karya ilmiah dari Yunani, Persia, dan India untuk dikaji secara kritis.",
   },
   {
-    id: "q3-5",
-    levelId: "level-3",
-    type: "comprehension",
+    id: "q-1-5",
+    levelId: 1,
+    type: "moderate-value",
     question:
-      "Pesan utama nilai 'Rahmatan lil Alamin' yang dapat dipetik pelajar dari warisan ilmu pengetahuan peradaban Islam masa Abbasiyah adalah...",
+      "Nilai Islam Moderat (Wasathiyah) apa yang tercermin dari kolaborasi ilmuwan lintas agama dan budaya di Bayt al-Hikmah?",
     options: [
-      "Ilmu pengetahuan sebaiknya dirahasiakan agar tidak dimanfaatkan bangsa lain",
-      "Ilmu pengetahuan adalah amanah universal yang dikembangkan dengan jujur dan dibagikan terbuka demi kemajuan seluruh umat manusia",
-      "Kemajuan sains hanya penting pada masa lalu dan tidak relevan di era modern",
-      "Perbedaan pendapat ilmiah harus dilarang agar tidak muncul penelitian baru",
+      "Tasamuh (toleransi dan keterbukaan terhadap kebaikan ilmu)",
+      "Ta'ashub (fanatisme kelompok yang sempit)",
+      "Eksklusivisme dalam menuntut ilmu",
+      "Penolakan terhadap seluruh peradaban luar",
     ],
-    correctAnswer: 1,
+    correctIndex: 0,
     explanation:
-      "Warisan Daulah Abbasiyah membuktikan bahwa ketika ilmu pengetahuan dikembangkan secara kritis, jujur, dan dibagikan terbuka, manfaatnya menjadi rahmat bagi seluruh peradaban dunia.",
+      "Tasamuh mendorong umat Islam untuk terbuka, menghargai keragaman, dan bekerja sama dalam mengembangkan ilmu yang bermanfaat.",
+    moderateValueTag: "tasamuh",
+  },
+
+  // Level 2: The Great Scholars (5 soal placeholder)
+  {
+    id: "q-2-1",
+    levelId: 2,
+    type: "multiple-choice",
+    question:
+      "Ilmuwan Muslim masa Abbasiyah yang dikenal sebagai Bapak Aljabar melalui karyanya Al-Kitab al-Mukhtashar fi Hisab al-Jabr wal-Muqabalah adalah...",
+    options: [
+      "Al-Khawarizmi",
+      "Al-Kindi",
+      "Al-Farabi",
+      "Al-Mas'udi",
+    ],
+    correctIndex: 0,
+    explanation:
+      "Muhammad ibn Musa al-Khawarizmi menyusun dasar-dasar aljabar dan algoritma modern.",
+  },
+  {
+    id: "q-2-2",
+    levelId: 2,
+    type: "multiple-choice",
+    question:
+      "Instrumen astronomi yang disempurnakan ilmuwan Muslim untuk menentukan posisi bintang, arah kiblat, dan waktu salat adalah...",
+    options: ["Astrolabe", "Barometer", "Mikroskop", "Seismograf"],
+    correctIndex: 0,
+    explanation:
+      "Astrolabe menjadi alat navigasi dan astronomi utama di dunia Islam pada abad pertengahan.",
+  },
+  {
+    id: "q-2-3",
+    levelId: 2,
+    type: "multiple-choice",
+    question:
+      "Kitab kedokteran monumental Al-Qanun fi al-Thibb (The Canon of Medicine) ditulis oleh...",
+    options: ["Ibnu Sina", "Al-Jahiz", "Al-Tabari", "Al-Biruni"],
+    correctIndex: 0,
+    explanation:
+      "Ibnu Sina menulis Al-Qanun fi al-Thibb yang menjadi rujukan utama fakultas kedokteran di Timur dan Barat selama berabad-abad.",
+  },
+  {
+    id: "q-2-4",
+    levelId: 2,
+    type: "true-false",
+    question:
+      "Benar atau Salah: Ibnu al-Haytsam menekankan pentingnya eksperimen dan pembuktian empiris dalam penelitian optik.",
+    options: ["Benar", "Salah"],
+    correctIndex: 0,
+    explanation:
+      "Benar. Ibnu al-Haytsam merupakan pelopor metode ilmiah modern yang menguji hipotesis melalui eksperimen.",
+  },
+  {
+    id: "q-2-5",
+    levelId: 2,
+    type: "moderate-value",
+    question:
+      "Penggunaan astrolabe dan matematika untuk menentukan waktu ibadah sekaligus navigasi pelayaran mencerminkan nilai...",
+    options: [
+      "Tawazun (keseimbangan antara ibadah spiritual dan sains)",
+      "Sikap apatis terhadap perkembangan zaman",
+      "Pemisahan total antara akal dan wahyu",
+      "Mengabaikan pembuktian ilmiah",
+    ],
+    correctIndex: 0,
+    explanation:
+      "Tawazun mengajarkan keseimbangan harmonis antara dimensi spiritual keagamaan dan kemajuan ilmu pengetahuan.",
+    moderateValueTag: "tawazun",
+  },
+
+  // Level 3: Legacy of Knowledge (5 soal placeholder)
+  {
+    id: "q-3-1",
+    levelId: 3,
+    type: "multiple-choice",
+    question:
+      "Karya katalog bintang terkenal Kitab Suwar al-Kawakib disusun oleh astronom Muslim...",
+    options: [
+      "Abd al-Rahman al-Sufi",
+      "Al-Mawardi",
+      "Imam Ghazali",
+      "Ibnu Jubair",
+    ],
+    correctIndex: 0,
+    explanation:
+      "Abd al-Rahman al-Sufi menyusun deskripsi dan peta rasi bintang yang sangat akurat pada abad ke-10 M.",
+  },
+  {
+    id: "q-3-2",
+    levelId: 3,
+    type: "multiple-choice",
+    question:
+      "Penerapan pola geometri dalam arsitektur masjid, madrasah, dan bimaristan menunjukkan kemajuan ilmu...",
+    options: [
+      "Matematika terapan dan teknik sipil",
+      "Kimia organik modern",
+      "Geologi kelautan",
+      "Botani hutan hujan",
+    ],
+    correctIndex: 0,
+    explanation:
+      "Geometri dan matematika terapan berpadu dengan estetika dalam pembangunan fasilitas publik peradaban Islam.",
+  },
+  {
+    id: "q-3-3",
+    levelId: 3,
+    type: "multiple-choice",
+    question:
+      "Dampak utama penerjemahan karya ilmuwan Muslim Abbasiyah ke dalam bahasa Latin di Eropa adalah...",
+    options: [
+      "Mendorong kebangkitan ilmu pengetahuan dan Renaisans di Eropa",
+      "Menghapus seluruh karya sastra Eropa",
+      "Menghentikan perdagangan laut Mediterania",
+      "Menutup universitas-universitas awal",
+    ],
+    correctIndex: 0,
+    explanation:
+      "Warisan keilmuan Islam menjadi jembatan penting bagi lahirnya era Renaisans di Eropa.",
+  },
+  {
+    id: "q-3-4",
+    levelId: 3,
+    type: "true-false",
+    question:
+      "Benar atau Salah: Semangat Wasathiyah dalam sejarah Daulah Abbasiyah mendorong kemajuan ilmu yang memberi manfaat bagi seluruh umat manusia tanpa memandang batas geografis.",
+    options: ["Benar", "Salah"],
+    correctIndex: 0,
+    explanation:
+      "Benar. Ilmu pengetahuan dalam Islam diarahkan sebagai rahmatan lil 'alamin.",
+  },
+  {
+    id: "q-3-5",
+    levelId: 3,
+    type: "moderate-value",
+    question:
+      "Bagaimana sikap terbaik pelajar Madrasah Aliyah dalam meneladani warisan keilmuan Daulah Abbasiyah di era digital?",
+    options: [
+      "Berpikir kritis, terbuka pada inovasi, berakhlak mulia, dan menebar manfaat (rahmatan lil 'alamin)",
+      "Menolak teknologi modern karena berasal dari luar",
+      "Menyebarkan informasi tanpa tabayyun dan verifikasi",
+      "Mengutamakan persaingan tidak sehat demi nilai semata",
+    ],
+    correctIndex: 0,
+    explanation:
+      "Meneladani peradaban Abbasiyah berarti memadukan semangat belajar, berpikir kritis, etika moderat, dan kontribusi positif bagi masyarakat.",
+    moderateValueTag: "rahmatan-lil-alamin",
   },
 ];
+
+export function getQuestionsByLevel(levelId: LevelId): QuizQuestion[] {
+  return QUIZ_QUESTIONS.filter((question) => question.levelId === levelId);
+}

@@ -5,6 +5,14 @@ export const GROUND_TOP_Y = 624; // 624..688 (ground-top), 688..752 (ground-fill
 export const PLATFORM_WIDTH = 192;
 export const PLATFORM_HEIGHT = 48;
 
+export type PropType = "lantern" | "crate" | "plant";
+
+export interface PropDef {
+  type: PropType;
+  /** Center X in world pixels */
+  x: number;
+}
+
 export interface GroundGap {
   /** Tile index (0-based) where the pit starts */
   startTile: number;
@@ -36,6 +44,7 @@ export interface LevelLayout {
   gaps: GroundGap[];
   platforms: PlatformDef[];
   rocks: RockDef[];
+  props: PropDef[];
   items: ItemPlacement[];
   gateX: number;
 }
@@ -43,7 +52,7 @@ export interface LevelLayout {
 export const LEVEL_LAYOUTS: Record<LevelId, LevelLayout> = {
   1: {
     levelId: 1,
-    totalTiles: 58, // 3712 px
+    totalTiles: 64, // 4096 px (+616px past Knowledge Gate)
     gaps: [
       { startTile: 16, lengthTiles: 2 },
       { startTile: 36, lengthTiles: 2 },
@@ -57,6 +66,15 @@ export const LEVEL_LAYOUTS: Record<LevelId, LevelLayout> = {
       { x: 2820, y: 495 },
     ],
     rocks: [{ x: 760 }, { x: 1420 }, { x: 2620 }],
+    // Level 1 (Baghdad Pagi): sparse crate & plant in safe ground spots (away from rocks & platforms)
+    props: [
+      { type: "plant", x: 250 },
+      { type: "crate", x: 340 },
+      { type: "plant", x: 1240 },
+      { type: "crate", x: 2080 },
+      { type: "plant", x: 3180 },
+      { type: "crate", x: 3310 },
+    ],
     items: [
       { itemId: "bayt-al-hikmah", x: 520, y: 428 },
       { itemId: "manuscript", x: 1860, y: 318 },
@@ -66,7 +84,7 @@ export const LEVEL_LAYOUTS: Record<LevelId, LevelLayout> = {
   },
   2: {
     levelId: 2,
-    totalTiles: 62, // 3968 px
+    totalTiles: 68, // 4352 px (+612px past Knowledge Gate)
     gaps: [
       { startTile: 14, lengthTiles: 2 },
       { startTile: 30, lengthTiles: 3 },
@@ -83,6 +101,14 @@ export const LEVEL_LAYOUTS: Record<LevelId, LevelLayout> = {
       { x: 3072, y: 485 },
     ],
     rocks: [{ x: 680 }, { x: 1220 }, { x: 2280 }, { x: 3340 }],
+    // Level 2 (Observatorium Malam): sparse lantern & crate in safe ground spots
+    props: [
+      { type: "lantern", x: 230 },
+      { type: "crate", x: 320 },
+      { type: "lantern", x: 1520 },
+      { type: "lantern", x: 2160 },
+      { type: "lantern", x: 3560 },
+    ],
     items: [
       { itemId: "algebra", x: 960, y: 418 },
       { itemId: "astrolabe", x: 1660, y: 308 },
@@ -92,7 +118,7 @@ export const LEVEL_LAYOUTS: Record<LevelId, LevelLayout> = {
   },
   3: {
     levelId: 3,
-    totalTiles: 66, // 4224 px
+    totalTiles: 72, // 4608 px (+618px past Knowledge Gate)
     gaps: [
       { startTile: 12, lengthTiles: 2 },
       { startTile: 24, lengthTiles: 3 },
@@ -117,6 +143,15 @@ export const LEVEL_LAYOUTS: Record<LevelId, LevelLayout> = {
       { x: 2140 },
       { x: 2740 },
       { x: 3680 },
+    ],
+    // Level 3 (Taman Perpustakaan): sparse plant & lantern in safe ground spots
+    props: [
+      { type: "plant", x: 230 },
+      { type: "lantern", x: 320 },
+      { type: "plant", x: 1020 },
+      { type: "lantern", x: 1800 },
+      { type: "plant", x: 3540 },
+      { type: "lantern", x: 3830 },
     ],
     items: [
       { itemId: "geometry", x: 832, y: 413 },

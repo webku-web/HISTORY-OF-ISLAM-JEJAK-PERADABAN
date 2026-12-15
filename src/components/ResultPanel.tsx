@@ -10,7 +10,6 @@ import {
   Home,
   RotateCcw,
   ScrollText,
-  Sparkles,
 } from "lucide-react";
 import { LEVELS } from "@/data/levels";
 import type { PlayerProgress } from "@/types/game";
@@ -63,32 +62,32 @@ export function ResultPanel({
   return (
     <div className="space-y-6">
       {/* Main Trophy Banner */}
-      <section className="rounded-3xl border-2 border-[#D5A64A] bg-[#0B231E]/90 p-6 text-center shadow-2xl sm:p-8">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-4 border-[#D5A64A] bg-[#123B32] text-[#D5A64A] shadow-lg">
+      <section className="pixel-panel p-6 text-center sm:p-8">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center border-3 border-[#081915] bg-[#0B231E] text-[#D5A64A] shadow-[inset_0_0_0_2px_#D5A64A,0_4px_0_#071411]">
           <Award className="h-10 w-10" />
         </div>
 
-        <p className="mt-4 font-pixel text-[11px] text-[#D5A64A]">
+        <p className="mt-4 font-pixel text-[10px] text-[#D5A64A]">
           PREDIKAT PENJELAJAH SEJARAH
         </p>
-        <h1 className="mt-1 font-pixel text-xl text-white sm:text-3xl">
+        <h1 className="pixel-text-shadow mt-1 font-pixel text-xl text-white sm:text-3xl">
           {predicate.title}
         </h1>
-        <p className="mx-auto mt-2 max-w-xl text-sm text-[#E8D9B7]/85">
+        <p className="mx-auto mt-2 max-w-xl text-sm text-[#E8D9B7]/90">
           {predicate.description}
         </p>
 
         {/* Summary Metrics */}
         <div className="mx-auto mt-6 grid max-w-lg grid-cols-2 gap-4">
-          <div className="rounded-2xl border border-[#D5A64A]/40 bg-[#123B32] p-4">
-            <p className="font-pixel text-[10px] text-[#D5A64A]">TOTAL SKOR</p>
+          <div className="border-3 border-[#081915] bg-[#0B231E] p-4 shadow-[inset_0_0_0_2px_#D5A64A]">
+            <p className="font-pixel text-[9px] text-[#D5A64A]">TOTAL SKOR</p>
             <p className="mt-1 font-pixel text-2xl text-white">
               {progress.totalScore}
               <span className="text-sm text-[#E8D9B7]/70"> / 300</span>
             </p>
           </div>
-          <div className="rounded-2xl border border-[#D5A64A]/40 bg-[#123B32] p-4">
-            <p className="font-pixel text-[10px] text-[#D5A64A]">
+          <div className="border-3 border-[#081915] bg-[#0B231E] p-4 shadow-[inset_0_0_0_2px_#D5A64A]">
+            <p className="font-pixel text-[9px] text-[#D5A64A]">
               ARTEFAK TERKUMPUL
             </p>
             <p className="mt-1 font-pixel text-2xl text-white">
@@ -106,11 +105,11 @@ export function ResultPanel({
           return (
             <div
               key={level.id}
-              className="rounded-2xl border border-[#D5A64A]/45 bg-[#27364C]/80 p-4 shadow-lg"
+              className="border-3 border-[#081915] bg-[#27364C] p-4 shadow-[inset_0_0_0_2px_#D5A64A,0_5px_0_#071411]"
             >
               <div className="flex items-center justify-between">
                 <span className="font-pixel text-[10px] text-[#D5A64A]">
-                  LEVEL {level.id}
+                  STAGE {level.id}
                 </span>
                 {state.completed && (
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" />
@@ -118,13 +117,13 @@ export function ResultPanel({
               </div>
               <h2 className="mt-1 font-bold text-white">{level.title}</h2>
               <p className="text-xs text-[#E8D9B7]/75">{level.era}</p>
-              <div className="mt-3 flex items-center justify-between rounded-lg bg-[#0B231E]/60 px-3 py-2 text-xs">
-                <span className="inline-flex items-center gap-1 text-[#E8D9B7]/85">
+              <div className="mt-3 flex items-center justify-between border-2 border-[#081915] bg-[#0B231E] px-3 py-2 text-xs">
+                <span className="inline-flex items-center gap-1 font-pixel text-[9px] text-[#E8D9B7]">
                   <ScrollText className="h-3.5 w-3.5 text-[#D5A64A]" />
                   {state.collectedItemIds.length}/3
                 </span>
-                <span className="font-bold text-[#D5A64A]">
-                  Skor: {state.bestQuizScore}/100
+                <span className="font-pixel text-[9px] text-[#D5A64A]">
+                  {state.bestQuizScore}/100
                 </span>
               </div>
             </div>
@@ -133,9 +132,8 @@ export function ResultPanel({
       </section>
 
       {/* Wasathiyah Reflection Card */}
-      <section className="rounded-2xl border-2 border-[#D5A64A] bg-[#E8D9B7] p-6 text-[#2B1D12] shadow-xl">
-        <div className="flex items-center gap-2 font-pixel text-xs text-[#704B35]">
-          <Sparkles className="h-4 w-4 text-[#704B35]" />
+      <section className="pixel-panel-parchment p-6">
+        <div className="font-pixel text-[11px] text-[#704B35]">
           REFLEKSI NILAI ISLAM MODERAT (WASATHIYAH)
         </div>
         <h2 className="mt-2 text-xl font-extrabold text-[#123B32]">
@@ -154,7 +152,7 @@ export function ResultPanel({
           {LEVELS.map((level) => (
             <div
               key={level.id}
-              className="rounded-xl border-l-4 border-[#D5A64A] bg-[#123B32] p-4 text-[#E8D9B7]"
+              className="border-3 border-[#081915] border-l-[6px] border-l-[#D5A64A] bg-[#123B32] p-4 text-[#E8D9B7]"
             >
               <p className="font-pixel text-[10px] text-[#D5A64A]">
                 LEVEL {level.id}: {level.title.toUpperCase()}
@@ -173,15 +171,15 @@ export function ResultPanel({
           <button
             type="button"
             onClick={onOpenCollection}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#D5A64A]/60 bg-[#27364C] px-4 py-3 text-sm font-bold text-[#E8D9B7] transition hover:border-[#D5A64A]"
+            className="pixel-btn pixel-btn-navy gap-2 px-4 py-3 font-pixel text-[10px]"
           >
             <BookMarked className="h-4 w-4 text-[#D5A64A]" />
-            Jelajahi Koleksi Sejarah
+            JELAJAHI KOLEKSI SEJARAH
           </button>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#D5A64A] px-5 py-3 font-pixel text-xs text-[#123B32] transition hover:brightness-110"
+            className="pixel-btn pixel-btn-gold gap-2 px-5 py-3 font-pixel text-[10px]"
           >
             <Home className="h-4 w-4" />
             MAIN LAGI DARI MENU UTAMA
@@ -192,14 +190,14 @@ export function ResultPanel({
           <button
             type="button"
             onClick={() => setConfirmReset(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-400/50 bg-rose-950/60 px-4 py-3 text-sm font-semibold text-rose-200 transition hover:bg-rose-900/70"
+            className="pixel-btn pixel-btn-brown gap-2 px-4 py-3 font-pixel text-[10px]"
           >
             <RotateCcw className="h-4 w-4" />
-            Reset Progres
+            RESET PROGRES
           </button>
         ) : (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-rose-400/60 bg-rose-950/90 px-4 py-2.5 text-xs text-rose-100">
-            <AlertTriangle className="h-4 w-4 text-rose-300" />
+          <div className="pixel-panel flex flex-wrap items-center gap-2 px-4 py-2.5 text-xs">
+            <AlertTriangle className="h-4 w-4 text-[#D5A64A]" />
             <span>Hapus semua skor &amp; artefak?</span>
             <button
               type="button"
@@ -207,16 +205,16 @@ export function ResultPanel({
                 onResetProgress();
                 setConfirmReset(false);
               }}
-              className="rounded-lg bg-rose-600 px-3 py-1 font-bold text-white hover:bg-rose-500"
+              className="pixel-btn border-[#081915] border-b-[#7f1d1d] bg-rose-700 px-3 py-1 font-pixel text-[9px] text-white"
             >
-              Ya, Reset
+              YA, RESET
             </button>
             <button
               type="button"
               onClick={() => setConfirmReset(false)}
-              className="rounded-lg bg-white/15 px-3 py-1 font-semibold text-white"
+              className="pixel-btn pixel-btn-parchment px-3 py-1 font-pixel text-[9px]"
             >
-              Batal
+              BATAL
             </button>
           </div>
         )}

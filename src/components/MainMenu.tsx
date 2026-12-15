@@ -1,20 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Award,
-  BookMarked,
-  Compass,
+  BookOpen,
   HelpCircle,
+  Info,
   Map,
   Play,
-  Volume2,
-  VolumeX,
+  ScrollText,
+  Settings,
+  Trophy,
 } from "lucide-react";
-import { CreditsModal } from "@/components/CreditsModal";
+import { CreditsModal, type CreditsTab } from "@/components/CreditsModal";
 import { HistoricalCollection } from "@/components/HistoricalCollection";
 import { LevelSelection } from "@/components/LevelSelection";
+import { SettingsModal } from "@/components/SettingsModal";
 import { LEVELS } from "@/data/levels";
 import { isMuted, toggleMuted } from "@/lib/audio";
 import {
@@ -24,16 +26,98 @@ import {
 } from "@/lib/storage";
 import type { LevelId, PlayerProgress } from "@/types/game";
 
+interface ChamferButtonProps {
+  variant: "gold" | "emerald";
+  icon: ReactNode;
+  label: string;
+  badge?: string;
+  href?: string;
+  onClick?: () => void;
+}
+
+function ChamferButton({
+  variant,
+  icon,
+  label,
+  badge,
+  href,
+  onClick,
+}: ChamferButtonProps) {
+  const isGold = variant === "gold";
+
+  const innerContent = (
+    <span
+      className={`chamfer-oct relative flex h-full w-full items-center justify-between px-4 transition-colors ${
+        isGold
+          ? "bg-gradient-to-b from-[#F2C96B] via-[#D5A64A] to-[#B8872E] text-[#1E140A] shadow-[inset_0_2px_0_rgba(255,255,255,0.45)]"
+          : "bg-gradient-to-b from-[#174A3F] to-[#123B32] text-[#E8D9B7] shadow-[inset_0_2px_0_rgba(255,255,255,0.18)] group-hover:from-[#1D5C4E] group-hover:to-[#15453B]"
+      }`}
+    >
+      <span className="flex items-center gap-2.5">
+        <span
+          className={`flex h-5 w-5 shrink-0 items-center justify-center ${
+            isGold ? "text-[#1E140A]" : "text-[#D5A64A]"
+          }`}
+        >
+          {icon}
+        </span>
+        <span
+          className={`font-pixel tracking-wide ${
+            isGold ? "text-xs font-bold sm:text-[13px]" : "text-[11px] sm:text-xs"
+          }`}
+        >
+          {label}
+        </span>
+      </span>
+
+      {badge && (
+        <span className="border border-[#D5A64A]/60 bg-[#0B231E] px-1.5 py-0.5 font-pixel text-[9px] text-[#D5A64A]">
+          {badge}
+        </span>
+      )}
+    </span>
+  );
+
+  const outerClass =
+    "group chamfer-oct relative block h-[38px] sm:h-[42px] w-full bg-[#D5A64A] p-[2.5px] drop-shadow-[0_3px_0_rgba(7,20,17,0.85)] transition-transform duration-100 hover:brightness-110 active:translate-y-[2px]";
+
+  if (href) {
+    return (
+      <Link href={href} className={outerClass}>
+        {innerContent}
+      </Link>
+    );
+  }
+
+  return (
+    <button type="button" onClick={onClick} className={`${outerClass} cursor-pointer text-left`}>
+      {innerContent}
+    </button>
+  );
+}
+
 export function MainMenu() {
   const [progress, setProgress] = useState<PlayerProgress>(createDefaultProgress);
   const [muted, setMutedState] = useState(false);
+  const [idleFrame, setIdleFrame] = useState<0 | 1>(0);
+
   const [showLevelSelect, setShowLevelSelect] = useState(false);
   const [showCollection, setShowCollection] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
+  const [creditsTab, setCreditsTab] = useState<CreditsTab>("howto");
+  const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
     setProgress(getProgress());
     setMutedState(isMuted());
+  }, []);
+
+  // CSS Sprite Idle Breathing Animation (Frame 0 <-> Frame 1 every 450ms)
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setIdleFrame((prev) => (prev === 0 ? 1 : 0));
+    }, 450);
+    return () => window.clearInterval(interval);
   }, []);
 
   const totalCollected =
@@ -41,7 +125,6 @@ export function MainMenu() {
     progress.levels[2].collectedItemIds.length +
     progress.levels[3].collectedItemIds.length;
 
-  const hasPlayed = totalCollected > 0 || progress.totalScore > 0 || progress.levels[1].attempts > 0;
   const allCompleted =
     progress.levels[1].completed &&
     progress.levels[2].completed &&
@@ -58,149 +141,160 @@ export function MainMenu() {
     : highestUnlockedLevel;
 
   const handleToggleMute = () => {
-    const nextMuted = toggleMuted();
-    setMutedState(nextMuted);
+    setMutedState(toggleMuted());
   };
 
   const handleResetProgress = () => {
-    const fresh = resetProgress();
-    setProgress(fresh);
+    setProgress(resetProgress());
+  };
+
+  const openCreditsOnTab = (tab: CreditsTab) => {
+    setCreditsTab(tab);
+    setShowCredits(true);
   };
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-4 py-10">
-      {/* Fullscreen Background Image */}
+    <div className="fixed inset-0 h-screen w-screen overflow-hidden select-none">
+      {/* 1. Fullscreen Sunset Baghdad Panorama Background */}
+      <img
+        src="/assets/ui/main-menu-bg.jpeg"
+        alt="Panorama Baghdad Masa Keemasan Daulah Abbasiyah"
+        className="pixelated fixed inset-0 h-full w-full object-cover object-[center_60%]"
+      />
+
+      {/* Subtle Edge Vignette (preserves warm sunset sky brightness) */}
       <div
-        className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url('/assets/backgrounds/bg-level-1.jpeg')" }}
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_center,transparent_52%,rgba(8,25,21,0.52)_100%)]"
         aria-hidden="true"
       />
 
-      {/* Emerald Gradient Dimming Overlay */}
-      <div
-        className="absolute inset-0 bg-gradient-to-b from-[#0B231E]/90 via-[#123B32]/80 to-[#0B231E]/95"
-        aria-hidden="true"
-      />
-
-      {/* Top-Right Mute/Unmute SFX Button */}
-      <div className="absolute top-4 right-4 z-20 sm:top-6 sm:right-6">
-        <button
-          type="button"
-          onClick={handleToggleMute}
-          aria-label={muted ? "Aktifkan Suara SFX" : "Matikan Suara SFX"}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#D5A64A]/50 bg-[#0B231E]/85 px-3 py-2 text-xs font-semibold text-[#E8D9B7] backdrop-blur-xs transition hover:border-[#D5A64A] hover:text-[#D5A64A]"
-        >
-          {muted ? (
-            <>
-              <VolumeX className="h-4 w-4 text-[#D5A64A]" />
-              <span>SFX Mati</span>
-            </>
-          ) : (
-            <>
-              <Volume2 className="h-4 w-4 text-[#D5A64A]" />
-              <span>SFX Aktif</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* Main Ornamental Card */}
-      <div className="relative z-10 w-full max-w-2xl rounded-3xl border-2 border-[#D5A64A]/70 bg-[#0B231E]/80 p-6 text-center shadow-2xl backdrop-blur-sm sm:p-10">
-        {/* Corner Islamic-inspired geometric gold accents */}
-        <div className="pointer-events-none absolute top-3 left-3 h-5 w-5 border-t-2 border-l-2 border-[#D5A64A]" />
-        <div className="pointer-events-none absolute top-3 right-3 h-5 w-5 border-t-2 border-r-2 border-[#D5A64A]" />
-        <div className="pointer-events-none absolute bottom-3 left-3 h-5 w-5 border-b-2 border-l-2 border-[#D5A64A]" />
-        <div className="pointer-events-none absolute right-3 bottom-3 h-5 w-5 border-r-2 border-b-2 border-[#D5A64A]" />
-
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#D5A64A]/50 bg-[#123B32] px-4 py-1.5 font-pixel text-[10px] text-[#D5A64A]">
-          <Compass className="h-3.5 w-3.5" />
-          SKI MADRASAH ALIYAH KELAS XI • DAULAH ABBASIYAH
-        </div>
-
-        <h1 className="mt-6 font-pixel text-2xl leading-snug tracking-wide text-[#D5A64A] drop-shadow sm:text-4xl">
-          HISTORY OF ISLAM
-        </h1>
-        <p className="mt-1 font-pixel text-sm tracking-widest text-[#E8D9B7] sm:text-lg">
-          JEJAK PERADABAN
-        </p>
-
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#E8D9B7]/90 sm:text-base">
-          Jelajahi masa keemasan ilmu pengetahuan Daulah Abbasiyah dari Baghdad
-          hingga warisan peradaban global sambil menggali nilai-nilai Islam
-          Moderat (<em>Wasathiyah</em>).
-        </p>
-
-        {/* Mini Progress Summary */}
-        {hasPlayed && (
-          <div className="mx-auto mt-5 inline-flex flex-wrap items-center justify-center gap-3 rounded-xl border border-[#D5A64A]/40 bg-[#123B32]/90 px-4 py-2 text-xs font-semibold text-[#E8D9B7]">
-            <span>
-              Artefak:{" "}
-              <strong className="text-[#D5A64A]">{totalCollected}/9</strong>
-            </span>
-            <span className="text-[#D5A64A]/50">&bull;</span>
-            <span>
-              Skor Total:{" "}
-              <strong className="text-[#D5A64A]">
-                {progress.totalScore}/300
-              </strong>
-            </span>
-            {allCompleted && (
-              <>
-                <span className="text-[#D5A64A]/50">&bull;</span>
+      {/* 2a. Top-Left Plaque: Skor Tertinggi */}
+      <div className="fixed top-3 left-3 z-20 sm:top-4 sm:left-5">
+        <div className="pixel-panel flex items-center gap-3 px-3.5 py-2">
+          <div className="flex h-9 w-9 items-center justify-center border-2 border-[#D5A64A] bg-[#0B231E] text-[#D5A64A]">
+            <Trophy className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold tracking-wide text-[#E8D9B7]/90">
+              Skor Tertinggi
+            </p>
+            <div className="flex items-baseline gap-2">
+              <span className="font-pixel text-base leading-none text-[#F2C96B] sm:text-lg">
+                {progress.totalScore}
+              </span>
+              {allCompleted && (
                 <Link
                   href="/result"
-                  className="inline-flex items-center gap-1 text-[#D5A64A] underline underline-offset-2 hover:brightness-110"
+                  className="inline-flex items-center gap-0.5 font-pixel text-[9px] text-[#D5A64A] underline underline-offset-2 hover:brightness-110"
                 >
-                  <Award className="h-3.5 w-3.5" />
-                  Hasil Akhir
+                  <Award className="h-3 w-3" />
+                  HASIL
                 </Link>
-              </>
-            )}
+              )}
+            </div>
           </div>
-        )}
-
-        {/* Primary Menu Buttons */}
-        <div className="mx-auto mt-7 flex max-w-md flex-col gap-3">
-          <Link
-            href={`/game?level=level-${targetLevel}`}
-            className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border-2 border-[#D5A64A] bg-[#D5A64A] px-6 py-3.5 font-pixel text-xs text-[#123B32] shadow-lg transition hover:brightness-110 sm:text-sm"
-          >
-            <Play className="h-4 w-4 fill-current" />
-            {hasPlayed ? "LANJUTKAN PETUALANGAN" : "MULAI PETUALANGAN"}
-          </Link>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setShowLevelSelect(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D5A64A]/50 bg-[#27364C]/90 px-4 py-3 text-sm font-bold text-[#E8D9B7] transition hover:border-[#D5A64A] hover:bg-[#27364C]"
-            >
-              <Map className="h-4 w-4 text-[#D5A64A]" />
-              Pilih Level
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowCollection(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D5A64A]/50 bg-[#123B32]/90 px-4 py-3 text-sm font-bold text-[#E8D9B7] transition hover:border-[#D5A64A] hover:bg-[#123B32]"
-            >
-              <BookMarked className="h-4 w-4 text-[#D5A64A]" />
-              Koleksi Sejarah
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowCredits(true)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#E8D9B7]/25 bg-[#704B35]/75 px-4 py-2.5 text-sm font-semibold text-[#E8D9B7] transition hover:border-[#D5A64A]"
-          >
-            <HelpCircle className="h-4 w-4 text-[#D5A64A]" />
-            Panduan &amp; Kredit
-          </button>
         </div>
       </div>
 
-      {/* Modals */}
+      {/* 2b. Top-Right Plaque: Tagline (Parchment + Corner Rivets) */}
+      <div className="fixed top-3 right-3 z-20 hidden sm:block sm:top-4 sm:right-5">
+        <div className="relative flex items-center gap-2 border-2 border-[#704B35] bg-[#E8D9B7] px-4 py-2 text-[#2B1D12] shadow-[inset_0_0_0_2px_rgba(213,166,74,0.45),0_4px_0_#2B1D12]">
+          {/* 4 Corner Rivets */}
+          <span className="absolute top-1 left-1 h-1.5 w-1.5 bg-[#704B35]" />
+          <span className="absolute top-1 right-1 h-1.5 w-1.5 bg-[#704B35]" />
+          <span className="absolute bottom-1 left-1 h-1.5 w-1.5 bg-[#704B35]" />
+          <span className="absolute right-1 bottom-1 h-1.5 w-1.5 bg-[#704B35]" />
+
+          <BookOpen className="h-4 w-4 text-[#704B35]" />
+          <span className="text-xs font-bold tracking-wide text-[#2B1D12]">
+            Edukasi &bull; Petualangan &bull; Sejarah
+          </span>
+        </div>
+      </div>
+
+      {/* 4a. Animated Idle Character Standing on Left Stone Platform */}
+      <div
+        className="pointer-events-none fixed bottom-[9%] left-[3%] z-10 hidden sm:bottom-[11%] sm:left-[5%] sm:block"
+        aria-hidden="true"
+      >
+        <div
+          className="pixelated h-[50vh] min-h-[260px] max-h-[380px] w-[50vh] min-w-[260px] max-w-[380px] drop-shadow-[0_4px_0_rgba(8,25,21,0.65)]"
+          style={{
+            backgroundImage: "url('/assets/characters/player-sheet.png')",
+            backgroundRepeat: "no-repeat",
+            backgroundSize: "700% 100%",
+            backgroundPosition: idleFrame === 0 ? "0% 0%" : "16.6667% 0%",
+          }}
+        />
+      </div>
+
+      {/* 4b. Bottom-Left Quote Plaque */}
+      <div className="fixed bottom-4 left-4 z-20 hidden sm:block">
+        <div className="border-2 border-[#704B35] bg-[#E8D9B7] px-3.5 py-2 text-xs font-semibold italic text-[#2B1D12] shadow-[inset_0_0_0_1px_rgba(213,166,74,0.5),0_4px_0_#2B1D12]">
+          &ldquo;Ilmu adalah cahaya bagi peradaban.&rdquo;
+        </div>
+      </div>
+
+      {/* 3 & 5. Center Composition: Viewport-Responsive Logo + Compact Chamfered Buttons */}
+      <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-4 pt-3 pb-4">
+        {/* Main Dome Logo (Viewport-Height Responsive) */}
+        <img
+          src="/assets/ui/logo.png"
+          alt="History of Islam — Jejak Peradaban"
+          className="pixelated animate-float h-[30vh] min-h-[165px] max-h-[250px] w-auto object-contain drop-shadow-[0_6px_0_rgba(7,20,17,0.75)]"
+        />
+
+        {/* Chamfered Octagonal RPG Button Stack */}
+        <nav
+          aria-label="Menu Utama"
+          className="mt-2 flex w-[260px] flex-col gap-1.5 sm:mt-2.5 sm:w-[300px] sm:gap-2"
+        >
+          <ChamferButton
+            variant="gold"
+            icon={<Play className="h-4 w-4 fill-current" />}
+            label="Mulai Permainan"
+            href={`/game?level=level-${targetLevel}`}
+          />
+
+          <ChamferButton
+            variant="emerald"
+            icon={<Map className="h-4 w-4" />}
+            label="Pilih Level"
+            onClick={() => setShowLevelSelect(true)}
+          />
+
+          <ChamferButton
+            variant="emerald"
+            icon={<ScrollText className="h-4 w-4" />}
+            label="Koleksi Sejarah"
+            badge={`${totalCollected}/9`}
+            onClick={() => setShowCollection(true)}
+          />
+
+          <ChamferButton
+            variant="emerald"
+            icon={<HelpCircle className="h-4 w-4" />}
+            label="Cara Bermain"
+            onClick={() => openCreditsOnTab("howto")}
+          />
+
+          <ChamferButton
+            variant="emerald"
+            icon={<Info className="h-4 w-4" />}
+            label="Tentang Game"
+            onClick={() => openCreditsOnTab("about")}
+          />
+
+          <ChamferButton
+            variant="emerald"
+            icon={<Settings className="h-4 w-4" />}
+            label="Pengaturan"
+            onClick={() => setShowSettings(true)}
+          />
+        </nav>
+      </div>
+
+      {/* Connected Modals */}
       <LevelSelection
         isOpen={showLevelSelect}
         levels={LEVELS}
@@ -216,8 +310,16 @@ export function MainMenu() {
 
       <CreditsModal
         isOpen={showCredits}
+        initialTab={creditsTab}
         onClose={() => setShowCredits(false)}
+      />
+
+      <SettingsModal
+        isOpen={showSettings}
+        muted={muted}
+        onToggleMute={handleToggleMute}
         onResetProgress={handleResetProgress}
+        onClose={() => setShowSettings(false)}
       />
     </div>
   );

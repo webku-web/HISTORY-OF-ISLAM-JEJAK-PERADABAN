@@ -30,11 +30,142 @@
 }
 
 body {
-  background-color: var(--color-deep-green);
+  background-color: #081915;
   color: var(--color-parchment);
   font-family: var(--font-sans);
 }
 
 .font-pixel {
   font-family: var(--font-pixel);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pixel-text-shadow {
+  text-shadow:
+    2px 2px 0 #071411,
+    -1px -1px 0 #071411,
+    1px -1px 0 #071411,
+    -1px 1px 0 #071411;
+}
+
+/* 16-bit SNES/GBA RPG Panels */
+.pixel-panel {
+  background-color: #123b32;
+  color: #e8d9b7;
+  border: 3px solid #081915;
+  border-radius: 0;
+  box-shadow:
+    inset 0 0 0 2px #d5a64a,
+    inset 0 0 0 4px rgba(8, 25, 21, 0.75),
+    0 6px 0 #071411;
+}
+
+.pixel-panel-parchment {
+  background-color: #e8d9b7;
+  color: #2b1d12;
+  border: 3px solid #4a2f1d;
+  border-radius: 0;
+  box-shadow:
+    inset 0 0 0 2px #d5a64a,
+    inset 0 0 0 4px rgba(112, 75, 53, 0.35),
+    0 6px 0 #2b1d12;
+}
+
+/* 16-bit 3D Raised Retro Buttons */
+.pixel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  border-style: solid;
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 5px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 3px 0 rgba(7, 20, 17, 0.75);
+  transition: transform 75ms ease, filter 75ms ease, border-bottom-width 75ms ease;
+  cursor: pointer;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 2px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+
+.pixel-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pixel-btn-gold {
+  background-color: #d5a64a;
+  color: #081915;
+  border-color: #081915;
+  border-bottom-color: #8c641d;
+}
+
+.pixel-btn-emerald {
+  background-color: #164a3e;
+  color: #e8d9b7;
+  border-color: #081915;
+  border-bottom-color: #09201b;
+}
+
+.pixel-btn-navy {
+  background-color: #27364c;
+  color: #e8d9b7;
+  border-color: #081915;
+  border-bottom-color: #141d2b;
+}
+
+.pixel-btn-brown {
+  background-color: #704b35;
+  color: #e8d9b7;
+  border-color: #081915;
+  border-bottom-color: #3e271a;
+}
+
+.pixel-btn-parchment {
+  background-color: #e8d9b7;
+  color: #123b32;
+  border-color: #4a2f1d;
+  border-bottom-color: #9a845c;
+}
+
+@keyframes pixel-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float {
+  animation: pixel-float 3.6s ease-in-out infinite;
+}
+
+.chamfer-oct {
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 calc(100% - 10px),
+    0 10px
+  );
 }

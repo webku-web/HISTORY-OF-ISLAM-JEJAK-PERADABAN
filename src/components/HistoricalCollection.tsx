@@ -6,7 +6,6 @@ import {
   BookOpen,
   CheckCircle2,
   Lock,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -39,20 +38,20 @@ export function HistoricalCollection({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Koleksi Sejarah"
     >
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border-2 border-[#D5A64A] bg-[#123B32] text-[#E8D9B7] shadow-2xl">
+      <div className="pixel-panel flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#D5A64A]/30 bg-[#0B231E] px-5 py-4">
+        <div className="flex items-center justify-between border-b-2 border-[#D5A64A]/40 bg-[#0B231E] px-5 py-3.5">
           <div>
             <p className="font-pixel text-[10px] text-[#D5A64A]">
-              ENSIKLOPEDIA PERADABAN
+              CODEX PERADABAN ABBASIYAH
             </p>
-            <h2 className="mt-1 text-lg font-extrabold text-[#E8D9B7] sm:text-xl">
-              Koleksi Artefak Sejarah ({totalCollected}/9)
+            <h2 className="mt-1 font-pixel text-sm text-white sm:text-base">
+              KOLEKSI ARTEFAK ({totalCollected}/9)
             </h2>
           </div>
 
@@ -63,7 +62,7 @@ export function HistoricalCollection({
               onClose();
             }}
             aria-label="Tutup Koleksi"
-            className="rounded-lg border border-[#D5A64A]/40 bg-[#123B32] p-2 text-[#E8D9B7] transition hover:border-[#D5A64A] hover:text-[#D5A64A]"
+            className="pixel-btn pixel-btn-brown p-2"
           >
             <X className="h-4 w-4" />
           </button>
@@ -72,38 +71,37 @@ export function HistoricalCollection({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6">
           {selectedItem ? (
-            <div className="rounded-2xl border-2 border-[#D5A64A] bg-[#E8D9B7] p-5 text-[#2B1D12] sm:p-6">
+            <div className="pixel-panel-parchment p-5 sm:p-6">
               <button
                 type="button"
                 onClick={() => setSelectedItem(null)}
-                className="mb-4 inline-flex items-center gap-1.5 rounded-lg border border-[#704B35]/35 bg-white/60 px-3 py-1.5 text-xs font-bold text-[#123B32] transition hover:bg-white"
+                className="pixel-btn pixel-btn-emerald mb-4 gap-1.5 px-3 py-1.5 font-pixel text-[10px]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                Kembali ke Daftar Koleksi
+                KEMBALI KE CODEX
               </button>
 
               <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-xl border-2 border-[#D5A64A] bg-[#123B32] p-2">
+                <div className="flex h-28 w-28 shrink-0 items-center justify-center border-3 border-[#081915] bg-[#123B32] p-2 shadow-[inset_0_0_0_2px_#D5A64A]">
                   <img
                     src={selectedItem.imagePath}
                     alt={selectedItem.title}
-                    className="h-24 w-24 object-contain"
-                    style={{ imageRendering: "pixelated" }}
+                    className="pixelated h-22 w-22 object-contain"
                   />
                 </div>
                 <div className="text-center sm:text-left">
                   <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                    <span className="rounded-full bg-[#704B35] px-2.5 py-0.5 text-[11px] font-bold text-[#E8D9B7]">
+                    <span className="border-2 border-[#081915] bg-[#704B35] px-2.5 py-0.5 font-pixel text-[9px] text-[#E8D9B7]">
                       {selectedItem.category}
                     </span>
-                    <span className="rounded-full border border-[#704B35]/30 bg-white/60 px-2.5 py-0.5 text-[11px] font-semibold text-[#704B35]">
+                    <span className="border-2 border-[#704B35]/40 bg-white/65 px-2.5 py-0.5 text-[11px] font-bold text-[#704B35]">
                       {selectedItem.era}
                     </span>
                   </div>
                   <h3 className="mt-2 text-2xl font-extrabold text-[#123B32]">
                     {selectedItem.title}
                   </h3>
-                  <p className="text-sm font-semibold text-[#704B35]">
+                  <p className="text-sm font-bold text-[#704B35]">
                     {selectedItem.subtitle}
                   </p>
                 </div>
@@ -114,7 +112,7 @@ export function HistoricalCollection({
               </p>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-[#704B35]/25 bg-white/55 p-4">
+                <div className="border-2 border-[#704B35]/40 bg-white/60 p-4">
                   <div className="flex items-center gap-1.5 font-pixel text-[10px] text-[#704B35]">
                     <Users className="h-3.5 w-3.5" />
                     TOKOH TERKAIT
@@ -126,9 +124,8 @@ export function HistoricalCollection({
                   </ul>
                 </div>
 
-                <div className="rounded-xl border border-[#704B35]/25 bg-white/55 p-4">
-                  <div className="flex items-center gap-1.5 font-pixel text-[10px] text-[#704B35]">
-                    <Sparkles className="h-3.5 w-3.5" />
+                <div className="border-2 border-[#704B35]/40 bg-white/60 p-4">
+                  <div className="font-pixel text-[10px] text-[#704B35]">
                     FAKTA KUNCI
                   </div>
                   <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[#2B1D12] sm:text-sm">
@@ -139,7 +136,7 @@ export function HistoricalCollection({
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border-l-4 border-[#D5A64A] bg-[#123B32] p-4 text-[#E8D9B7]">
+              <div className="mt-4 border-3 border-[#081915] border-l-[6px] border-l-[#D5A64A] bg-[#123B32] p-4 text-[#E8D9B7]">
                 <p className="font-pixel text-[10px] text-[#D5A64A]">
                   NILAI ISLAM MODERAT: {selectedItem.moderateValue.label}
                 </p>
@@ -148,12 +145,12 @@ export function HistoricalCollection({
                 </p>
               </div>
 
-              <div className="mt-4 rounded-xl border border-[#704B35]/25 bg-white/45 p-3.5">
+              <div className="mt-4 border-2 border-[#704B35]/35 bg-white/50 p-3.5">
                 <div className="flex items-center gap-1.5 font-pixel text-[10px] text-[#704B35]">
                   <BookOpen className="h-3.5 w-3.5" />
                   REFERENSI SUMBER SEJARAH
                 </div>
-                <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-[#2B1D12]/85">
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-[#2B1D12]/90">
                   {selectedItem.sources.map((src) => (
                     <li key={src}>{src}</li>
                   ))}
@@ -168,16 +165,16 @@ export function HistoricalCollection({
                 );
                 return (
                   <section key={level.id}>
-                    <div className="mb-3 flex items-center justify-between border-b border-[#D5A64A]/25 pb-2">
+                    <div className="mb-3 flex items-center justify-between border-b-2 border-[#D5A64A]/35 pb-2">
                       <div>
-                        <p className="font-pixel text-[10px] text-[#D5A64A]">
-                          LEVEL {level.id} • {level.era}
+                        <p className="font-pixel text-[9px] text-[#D5A64A]">
+                          LEVEL {level.id} &bull; {level.era}
                         </p>
                         <h3 className="text-base font-bold text-[#E8D9B7]">
                           {level.title}
                         </h3>
                       </div>
-                      <span className="font-pixel text-[10px] text-[#E8D9B7]/80">
+                      <span className="border-2 border-[#081915] bg-[#0B231E] px-2.5 py-1 font-pixel text-[10px] text-[#D5A64A]">
                         {progress.levels[level.id].collectedItemIds.length}/3
                       </span>
                     </div>
@@ -189,21 +186,20 @@ export function HistoricalCollection({
                           return (
                             <div
                               key={item.id}
-                              className="flex flex-col items-center justify-center rounded-xl border border-[#D5A64A]/20 bg-[#0B231E]/75 p-4 text-center"
+                              className="flex flex-col items-center justify-center border-3 border-[#081915] bg-[#0B231E] p-4 text-center shadow-[0_4px_0_#071411]"
                             >
-                              <div className="relative flex h-20 w-20 items-center justify-center rounded-lg bg-black/40">
+                              <div className="relative flex h-20 w-20 items-center justify-center border-2 border-[#081915] bg-black/50">
                                 <img
                                   src={item.imagePath}
                                   alt="Artefak belum ditemukan"
-                                  className="h-16 w-16 object-contain brightness-0 opacity-35"
-                                  style={{ imageRendering: "pixelated" }}
+                                  className="pixelated h-16 w-16 object-contain brightness-0 opacity-35"
                                 />
-                                <Lock className="absolute h-5 w-5 text-[#D5A64A]/75" />
+                                <Lock className="absolute h-5 w-5 text-[#D5A64A]/80" />
                               </div>
-                              <p className="mt-3 text-xs font-bold text-[#E8D9B7]/65">
-                                Belum Ditemukan
+                              <p className="mt-3 font-pixel text-[10px] text-[#E8D9B7]/70">
+                                TERKUNCI
                               </p>
-                              <p className="mt-0.5 text-[11px] text-[#D5A64A]/80">
+                              <p className="mt-1 text-[11px] text-[#D5A64A]/85">
                                 Jelajahi Level {item.levelId}
                               </p>
                             </div>
@@ -215,16 +211,15 @@ export function HistoricalCollection({
                             key={item.id}
                             type="button"
                             onClick={() => setSelectedItem(item)}
-                            className="group flex flex-col items-center rounded-xl border border-[#D5A64A]/50 bg-[#27364C]/70 p-4 text-center transition hover:border-[#D5A64A] hover:bg-[#27364C]"
+                            className="pixel-btn pixel-btn-navy group flex-col p-4 text-center"
                           >
-                            <div className="relative flex h-20 w-20 items-center justify-center rounded-lg border border-[#D5A64A]/30 bg-[#123B32] p-1.5">
+                            <div className="relative flex h-20 w-20 items-center justify-center border-2 border-[#081915] bg-[#123B32] p-1.5 shadow-[inset_0_0_0_1px_#D5A64A]">
                               <img
                                 src={item.imagePath}
                                 alt={item.title}
-                                className="h-16 w-16 object-contain transition group-hover:scale-105"
-                                style={{ imageRendering: "pixelated" }}
+                                className="pixelated h-16 w-16 object-contain transition group-hover:scale-105"
                               />
-                              <CheckCircle2 className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-[#123B32] text-[#D5A64A]" />
+                              <CheckCircle2 className="absolute -top-2 -right-2 h-5 w-5 bg-[#123B32] text-[#D5A64A]" />
                             </div>
                             <p className="mt-3 text-sm font-bold text-[#E8D9B7] group-hover:text-[#D5A64A]">
                               {item.title}
@@ -233,7 +228,7 @@ export function HistoricalCollection({
                               {item.category}
                             </p>
                             <span className="mt-2 font-pixel text-[9px] text-[#D5A64A]">
-                              LIHAT MATERI &rarr;
+                              BUKA MATERI &rarr;
                             </span>
                           </button>
                         );

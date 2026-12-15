@@ -26,7 +26,7 @@ export function createPhaserConfig(
     antialias: false,
     roundPixels: true,
     scale: {
-      mode: phaserLib.Scale.FIT,
+      mode: phaserLib.Scale.EXPAND,
       autoCenter: phaserLib.Scale.CENTER_BOTH,
     },
     physics: {

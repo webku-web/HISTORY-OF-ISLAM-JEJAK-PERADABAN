@@ -10,6 +10,8 @@ import {
   BookOpen,
   Check,
   Lock,
+  Maximize2,
+  Minimize2,
   Play,
   ScrollText,
   Volume2,
@@ -24,6 +26,12 @@ import {
 import { isMuted, playLevelComplete, playStep, toggleMuted } from "@/lib/audio";
 import { createDefaultProgress, getProgress } from "@/lib/storage";
 import type { PlayerProgress } from "@/types/game";
+import {
+  getFullscreenElement,
+  isFullscreenSupported,
+  subscribeFullscreen,
+  toggleFullscreen,
+} from "@/utils/fullscreen";
 
 interface MapNode {
   id: number;
@@ -178,6 +186,8 @@ export function WorldMapView() {
 
   const [progress, setProgress] = useState<PlayerProgress>(createDefaultProgress);
   const [muted, setMutedState] = useState(false);
+  const [canFullscreen, setCanFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [charLevelId, setCharLevelId] = useState<number>(initialNodeId);
   const [selectedLevelId, setSelectedLevelId] = useState<number>(initialNodeId);
@@ -405,6 +415,14 @@ export function WorldMapView() {
   ]);
 
   useEffect(() => {
+    if (isFullscreenSupported()) {
+      setCanFullscreen(true);
+      setIsFullscreen(Boolean(getFullscreenElement()));
+      return subscribeFullscreen(setIsFullscreen);
+    }
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
@@ -529,8 +547,8 @@ export function WorldMapView() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_32%,rgba(16,10,6,0.72)_100%)]" />
       </div>
 
-      {/* Full-Viewport 16:9 Overworld Canvas */}
-      <div className="relative z-10 aspect-video max-h-[100dvh] w-full max-w-[calc(100dvh*16/9)] overflow-hidden bg-[#1A140E] shadow-[0_0_60px_rgba(0,0,0,0.75)]">
+      {/* Full-Bleed Smart-Cover 16:9 Overworld Canvas (fills 20:9 mobile landscape cleanly, exact 16:9 on desktop) */}
+      <div className="relative z-10 aspect-video w-[max(100vw,calc(100dvh*16/9))] max-w-[calc(100dvh*2.3)] shrink-0 overflow-hidden bg-[#1A140E] shadow-[0_0_60px_rgba(0,0,0,0.75)]">
         {/* 1. World Map Artwork */}
         <img
           src="/assets/ui/world-map-bg.jpeg"
@@ -691,7 +709,7 @@ export function WorldMapView() {
                       ? "Terbuka"
                       : "Terkunci"
                 })`}
-                className={`group relative flex cursor-pointer flex-col items-center transition-transform duration-200 focus:outline-none ${
+                className={`group relative flex cursor-pointer flex-col items-center transition-transform duration-200 focus:outline-none [@media(max-height:500px)]:scale-[0.82] ${
                   isPopping ? "scale-125" : isSelected ? "scale-105" : ""
                 }`}
               >
@@ -776,78 +794,106 @@ export function WorldMapView() {
             </div>
           </div>
         </div>
+      </div>
 
-        {/* 7. Floating Diegetic Top Bar (Top 12% Sky Safe Area — Transparent Center) */}
-        <header className="pointer-events-none absolute inset-x-3 top-2.5 z-30 flex items-start justify-between gap-2 sm:inset-x-4 sm:top-3 [@media(max-height:500px)]:top-1.5">
-          {/* Top-Left Title Ribbon (with pl-4 safe margin from Next.js dev badge) */}
-          <div className="pointer-events-auto pl-4">
-            <div className="flex flex-wrap items-center gap-2 border border-[#D5A64A]/65 bg-[#162721]/85 px-3 py-1.5 shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px]">
-              <h1 className="font-pixel text-[10px] tracking-wide text-[#F2CA68] sm:text-xs">
-                JEJAK PERADABAN
-              </h1>
-              <span className="hidden border-l border-[#D5A64A]/40 pl-2 font-pixel text-[9px] text-[#E8D9B7]/90 sm:inline">
-                {totalCompletedLevels}/5 BAB &bull; {totalArtifacts}/15 ARTEFAK
-              </span>
+      {/* 7 & 8. Separated Full-Viewport (100vw) Floating HUD Overlay (Never Cramped Inside 16:9 Box) */}
+      <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between">
+        {/* Top Bar + Temporary Unlock Toast */}
+        <div className="relative w-full">
+          <header className="flex items-start justify-between gap-2 px-3 pt-2.5 sm:px-4 sm:pt-3 [@media(max-height:500px)]:h-9 [@media(max-height:500px)]:items-center [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:pt-1">
+            {/* Top-Left Title Ribbon (with pl-4 safe margin from Next.js dev badge) */}
+            <div className="pointer-events-auto pl-4 [@media(max-height:500px)]:pl-1">
+              <div className="flex items-center gap-2 border border-[#D5A64A]/65 bg-[#162721]/88 px-3 py-1.5 shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] [@media(max-height:500px)]:gap-1.5 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1">
+                <h1 className="whitespace-nowrap font-pixel text-[10px] tracking-wide text-[#F2CA68] sm:text-xs [@media(max-height:500px)]:text-[9px]">
+                  JEJAK PERADABAN
+                </h1>
+                <span className="hidden whitespace-nowrap border-l border-[#D5A64A]/40 pl-2 font-pixel text-[9px] text-[#E8D9B7]/90 sm:inline [@media(max-height:500px)]:pl-1.5 [@media(max-height:500px)]:text-[8px]">
+                  {totalCompletedLevels}/5 BAB &bull; {totalArtifacts}/15 ARTEFAK
+                </span>
+              </div>
             </div>
-          </div>
 
-          {/* Top-Right Compact Controls */}
-          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setMutedState(toggleMuted())}
-              aria-label={muted ? "Aktifkan SFX" : "Matikan SFX"}
-              className="flex cursor-pointer items-center justify-center border border-[#D5A64A]/65 bg-[#162721]/85 p-1.5 text-[#E6B84C] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#1E362D] active:translate-y-[1px]"
-            >
-              {muted ? (
-                <VolumeX className="h-3.5 w-3.5" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5" />
+            {/* Top-Right Compact Controls */}
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setMutedState(toggleMuted())}
+                aria-label={muted ? "Aktifkan SFX" : "Matikan SFX"}
+                className="flex cursor-pointer items-center justify-center border border-[#D5A64A]/65 bg-[#162721]/88 p-1.5 text-[#E6B84C] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#1E362D] active:translate-y-[1px] [@media(max-height:500px)]:p-1"
+              >
+                {muted ? (
+                  <VolumeX className="h-3.5 w-3.5" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" />
+                )}
+              </button>
+
+              {canFullscreen && (
+                <button
+                  type="button"
+                  data-fullscreen-toggle="true"
+                  onClick={() => void toggleFullscreen()}
+                  aria-label={
+                    isFullscreen ? "Keluar Layar Penuh" : "Layar Penuh"
+                  }
+                  title={isFullscreen ? "Keluar Layar Penuh" : "Layar Penuh"}
+                  className="flex cursor-pointer items-center justify-center border border-[#D5A64A]/65 bg-[#162721]/88 p-1.5 text-[#E6B84C] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#1E362D] active:translate-y-[1px] [@media(max-height:500px)]:p-1"
+                >
+                  {isFullscreen ? (
+                    <Minimize2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  )}
+                </button>
               )}
-            </button>
 
-            <button
-              type="button"
-              onClick={() => setShowCollection(true)}
-              className="flex cursor-pointer items-center gap-1.5 border border-[#D5A64A]/65 bg-[#162721]/85 px-2.5 py-1.5 font-pixel text-[9px] text-[#E8D9B7] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#1E362D] active:translate-y-[1px]"
-            >
-              <BookMarked className="h-3.5 w-3.5 text-[#E6B84C]" />
-              <span className="hidden sm:inline">
-                KOLEKSI ({totalArtifacts}/15)
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setShowCollection(true)}
+                className="flex cursor-pointer items-center gap-1.5 border border-[#D5A64A]/65 bg-[#162721]/88 px-2.5 py-1.5 font-pixel text-[9px] text-[#E8D9B7] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#1E362D] active:translate-y-[1px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[8px]"
+              >
+                <BookMarked className="h-3.5 w-3.5 text-[#E6B84C]" />
+                <span className="hidden sm:inline">
+                  KOLEKSI ({totalArtifacts}/15)
+                </span>
+              </button>
 
-            <Link
-              href="/"
-              className="flex items-center gap-1 border border-[#D5A64A]/65 bg-[#3A271B]/90 px-2.5 py-1.5 font-pixel text-[9px] text-[#F2E5C6] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#4D3424] active:translate-y-[1px]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 text-[#E6B84C]" />
-              <span>MENU</span>
-            </Link>
-          </div>
-        </header>
-
-        {/* Temporary Unlock Notification Toast (Auto Fade-Out) */}
-        {unlockToast && (
-          <div
-            className={`pointer-events-none absolute top-14 left-1/2 z-30 -translate-x-1/2 px-4 transition-opacity duration-500 ${
-              toastVisible ? "opacity-100" : "opacity-0"
-            }`}
-          >
-            <div className="border-2 border-[#F5D06B] bg-[#162721]/92 px-4 py-1.5 text-center font-pixel text-[10px] text-[#F7DC88] shadow-[0_4px_12px_rgba(10,16,13,0.75)] sm:text-xs">
-              {unlockToast}
+              <Link
+                href="/"
+                className="flex items-center gap-1 border border-[#D5A64A]/65 bg-[#3A271B]/90 px-2.5 py-1.5 font-pixel text-[9px] text-[#F2E5C6] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#4D3424] active:translate-y-[1px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[8px]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 text-[#E6B84C]" />
+                <span>MENU</span>
+              </Link>
             </div>
-          </div>
-        )}
+          </header>
 
-        {/* 8. Compact Floating Bottom Parchment Card (keeps bottom-left compass & Bab 3 label unobstructed) */}
-        <footer className="pointer-events-none absolute inset-x-0 bottom-3 z-30 [@media(max-height:500px)]:bottom-1.5">
-          <div className="pointer-events-auto relative mx-auto flex w-[92%] flex-col items-stretch justify-between gap-2 border-2 border-[#5C3D2E] bg-[#F2E5C6]/95 px-3.5 py-2 text-[#2B1D12] shadow-[0_5px_0_rgba(28,18,10,0.55),inset_0_0_0_2px_#D5A64A] backdrop-blur-[2px] sm:left-[54%] sm:mx-0 sm:w-[78%] sm:max-w-[820px] sm:-translate-x-1/2 md:flex-row md:items-center md:gap-3 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
-            {/* Left: Compact Era Badge + Single-Line Title & Subtitle */}
+          {/* Temporary Unlock Notification Toast (Thin Single-Line Ribbon Below Top Bar) */}
+          {unlockToast && (
+            <div
+              className={`pointer-events-none mt-1.5 flex justify-center px-4 transition-opacity duration-500 [@media(max-height:500px)]:mt-1 ${
+                toastVisible ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              <div className="whitespace-nowrap border border-[#F5D06B] bg-[#162721]/92 px-3 py-1 text-center font-pixel text-[10px] text-[#F7DC88] shadow-[0_3px_10px_rgba(10,16,13,0.75)] sm:text-xs [@media(max-height:500px)]:text-[10px]">
+                {unlockToast}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Compact Floating Bottom Parchment Card (Full 100vw Safe Area) */}
+        <footer className="w-full pb-3 [@media(max-height:500px)]:pb-1.5">
+          <div className="pointer-events-auto relative mx-auto flex w-[94%] flex-row items-center justify-between gap-2.5 border-2 border-[#5C3D2E] bg-[#F2E5C6]/95 px-3.5 py-2 text-[#2B1D12] shadow-[0_5px_0_rgba(28,18,10,0.55),inset_0_0_0_2px_#D5A64A] backdrop-blur-[2px] sm:left-[54%] sm:mx-0 sm:w-[78%] sm:max-w-[820px] sm:-translate-x-1/2 md:gap-3 [@media(max-height:500px)]:left-0 [@media(max-height:500px)]:mx-auto [@media(max-height:500px)]:w-[96%] [@media(max-height:500px)]:max-w-5xl [@media(max-height:500px)]:translate-x-0 [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
+            {/* Left: Compact Era Badge + Single-Line Readable Title */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="shrink-0 border border-[#2B1D12] bg-[#123B32] px-1.5 py-0.5 font-pixel text-[8px] text-[#F2CA68]">
-                  BAB {selectedLevelData.id} &bull; {selectedShortEra}
+                  BAB {selectedLevelData.id}
+                  <span className="hidden sm:inline [@media(max-height:500px)]:hidden">
+                    {" "}
+                    &bull; {selectedShortEra}
+                  </span>
                 </span>
                 {isSelectedCompleted ? (
                   <span className="shrink-0 border border-[#164A3E] bg-[#1B5E4B] px-1.5 py-0.5 font-pixel text-[7px] text-[#F7DC88]">
@@ -864,10 +910,10 @@ export function WorldMapView() {
                 )}
               </div>
 
-              <h2 className="mt-0.5 truncate text-sm font-bold leading-tight text-[#2B1D12] lg:text-[15px]">
+              <h2 className="mt-0.5 truncate text-xs font-bold leading-tight text-[#2B1D12] sm:text-sm lg:text-[15px]">
                 {selectedLevelData.title}
               </h2>
-              <p className="truncate text-[11px] leading-tight text-[#6B4C35] opacity-85 lg:text-xs [@media(max-height:500px)]:hidden">
+              <p className="hidden truncate text-[11px] leading-tight text-[#6B4C35] opacity-85 sm:block lg:text-xs [@media(max-height:500px)]:hidden">
                 {isSelectedUnlocked
                   ? selectedLevelData.subtitle
                   : `Selesaikan Bab ${selectedLevelId - 1} (skor minimal 60) untuk membuka bab ini.`}
@@ -875,24 +921,24 @@ export function WorldMapView() {
             </div>
 
             {/* Center: Compact Warm Mini Stat Badges */}
-            <div className="flex shrink-0 items-center gap-1.5">
-              <div className="flex items-center gap-1 border border-[#5C3D2E]/45 bg-[#E4D2A8] px-2 py-1">
-                <Award className="h-3.5 w-3.5 text-[#6B4C35]" />
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <div className="flex items-center gap-1 border border-[#5C3D2E]/45 bg-[#E4D2A8] px-2 py-1 [@media(max-height:500px)]:px-1.5 [@media(max-height:500px)]:py-0.5">
+                <Award className="h-3.5 w-3.5 shrink-0 text-[#6B4C35]" />
                 <div className="leading-none">
                   <p className="font-pixel text-[7px] text-[#6B4C35]">SKOR</p>
-                  <p className="mt-0.5 font-pixel text-[9px] text-[#2B1D12]">
+                  <p className="mt-0.5 whitespace-nowrap font-pixel text-[9px] text-[#2B1D12]">
                     {selectedBestScore}/100
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 border border-[#5C3D2E]/45 bg-[#E4D2A8] px-2 py-1">
-                <ScrollText className="h-3.5 w-3.5 text-[#6B4C35]" />
+              <div className="flex items-center gap-1 border border-[#5C3D2E]/45 bg-[#E4D2A8] px-2 py-1 [@media(max-height:500px)]:px-1.5 [@media(max-height:500px)]:py-0.5">
+                <ScrollText className="h-3.5 w-3.5 shrink-0 text-[#6B4C35]" />
                 <div className="leading-none">
                   <p className="font-pixel text-[7px] text-[#6B4C35]">
                     ARTEFAK
                   </p>
-                  <p className="mt-0.5 font-pixel text-[9px] text-[#2B1D12]">
+                  <p className="mt-0.5 whitespace-nowrap font-pixel text-[9px] text-[#2B1D12]">
                     {selectedArtifactCount}/3
                   </p>
                 </div>
@@ -900,11 +946,11 @@ export function WorldMapView() {
             </div>
 
             {/* Right: Compact RPG Action Buttons */}
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setStudyBookLevel(selectedLevelData)}
-                className="pixel-btn pixel-btn-emerald gap-1 border-[#D5A64A] px-2.5 py-1.5 font-pixel text-[9px]"
+                className="pixel-btn pixel-btn-emerald gap-1 border-[#D5A64A] px-2.5 py-1.5 font-pixel text-[9px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1"
               >
                 <BookOpen className="h-3.5 w-3.5 text-[#F2CA68]" />
                 <span>KITAB</span>
@@ -914,10 +960,10 @@ export function WorldMapView() {
                 type="button"
                 disabled={!isSelectedUnlocked || isWalking}
                 onClick={() => router.push(`/game?level=${selectedLevelId}`)}
-                className="pixel-btn pixel-btn-gold gap-1 px-3 py-1.5 font-pixel text-[9px] sm:text-[10px]"
+                className="pixel-btn pixel-btn-gold gap-1 px-3 py-1.5 font-pixel text-[9px] sm:text-[10px] [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                <span>
+                <span className="whitespace-nowrap">
                   {isWalking
                     ? "BERJALAN..."
                     : isSelectedCompleted

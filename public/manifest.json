@@ -1,0 +1,18 @@
+{
+  "name": "History of Islam: Jejak Peradaban",
+  "short_name": "Jejak Peradaban",
+  "description": "Game edukasi RPG 16-bit Sejarah Kebudayaan Islam (SKI) Kelas XI MA tentang Peradaban Daulah Abbasiyah dan Nilai Islam Moderat (Wasathiyah).",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0B211C",
+  "theme_color": "#123B32",
+  "icons": [
+    {
+      "src": "/assets/ui/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

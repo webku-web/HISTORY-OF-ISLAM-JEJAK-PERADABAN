@@ -22,6 +22,12 @@ import {
   type HudUpdatePayload,
   type NearbyInteractable,
 } from "@/game/events";
+import {
+  getFullscreenElement,
+  isFullscreenSupported,
+  subscribeFullscreen,
+  toggleFullscreen,
+} from "@/utils/fullscreen";
 
 interface GameCanvasProps {
   levelId: number;
@@ -95,30 +101,15 @@ export function GameCanvas({
         setShowTouchControls(true);
       }
     }
-    if (
-      typeof document !== "undefined" &&
-      typeof document.documentElement?.requestFullscreen === "function"
-    ) {
+    if (isFullscreenSupported()) {
       setCanFullscreen(true);
-      const onFsChange = () => {
-        setIsFullscreen(Boolean(document.fullscreenElement));
-      };
-      document.addEventListener("fullscreenchange", onFsChange);
-      return () => document.removeEventListener("fullscreenchange", onFsChange);
+      setIsFullscreen(Boolean(getFullscreenElement()));
+      return subscribeFullscreen(setIsFullscreen);
     }
   }, []);
 
   const handleToggleFullscreen = () => {
-    if (typeof document === "undefined") return;
-    try {
-      if (!document.fullscreenElement) {
-        void document.documentElement.requestFullscreen().catch(() => {});
-      } else {
-        void document.exitFullscreen().catch(() => {});
-      }
-    } catch {
-      // Ignore fullscreen errors on unsupported browsers
-    }
+    void toggleFullscreen();
   };
 
   useEffect(() => {
@@ -324,6 +315,7 @@ export function GameCanvas({
           {canFullscreen && (
             <button
               type="button"
+              data-fullscreen-toggle="true"
               onClick={handleToggleFullscreen}
               aria-label={isFullscreen ? "Keluar Layar Penuh" : "Layar Penuh"}
               title={isFullscreen ? "Keluar Layar Penuh" : "Layar Penuh"}

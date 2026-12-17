@@ -85,10 +85,15 @@ export function TouchControls({
   return (
     <div
       onContextMenu={(e) => e.preventDefault()}
-      className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex items-end justify-between px-3 select-none sm:bottom-5 sm:px-6 [@media(max-height:500px)]:bottom-2.5 [@media(max-height:500px)]:px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-between select-none"
+      style={{
+        paddingLeft: "max(1.25rem, env(safe-area-inset-left))",
+        paddingRight: "max(1.25rem, env(safe-area-inset-right))",
+        paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+      }}
     >
       {/* Left/Right Multi-Touch Directional Pad */}
-      <div className="pointer-events-auto flex items-center gap-2.5 sm:gap-3">
+      <div className="pointer-events-auto flex items-center gap-5 sm:gap-6">
         {visible && (
           <>
             <button
@@ -97,9 +102,10 @@ export function TouchControls({
               onContextMenu={(e) => e.preventDefault()}
               onPointerDown={handlePointerDown("left")}
               onPointerUp={handlePointerRelease}
+              onPointerLeave={handlePointerRelease}
               onPointerCancel={handlePointerRelease}
               onLostPointerCapture={handlePointerRelease}
-              className="pixel-btn flex h-14 w-14 touch-none items-center justify-center border-2 border-[#D5A64A] border-b-4 border-b-[#8C641D] bg-[#123B32]/80 text-[#F2CA68] backdrop-blur-[1px] select-none sm:h-16 sm:w-16"
+              className="pixel-btn flex h-14 w-14 touch-none items-center justify-center border-2 border-[#D5A64A] border-b-4 border-b-[#8C641D] bg-[#123B32]/80 text-[#F2CA68] backdrop-blur-[1px] select-none active:scale-95 sm:h-16 sm:w-16"
             >
               <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
             </button>
@@ -110,9 +116,10 @@ export function TouchControls({
               onContextMenu={(e) => e.preventDefault()}
               onPointerDown={handlePointerDown("right")}
               onPointerUp={handlePointerRelease}
+              onPointerLeave={handlePointerRelease}
               onPointerCancel={handlePointerRelease}
               onLostPointerCapture={handlePointerRelease}
-              className="pixel-btn flex h-14 w-14 touch-none items-center justify-center border-2 border-[#D5A64A] border-b-4 border-b-[#8C641D] bg-[#123B32]/80 text-[#F2CA68] backdrop-blur-[1px] select-none sm:h-16 sm:w-16"
+              className="pixel-btn flex h-14 w-14 touch-none items-center justify-center border-2 border-[#D5A64A] border-b-4 border-b-[#8C641D] bg-[#123B32]/80 text-[#F2CA68] backdrop-blur-[1px] select-none active:scale-95 sm:h-16 sm:w-16"
             >
               <ArrowRight className="h-6 w-6 stroke-[2.5]" />
             </button>
@@ -121,7 +128,7 @@ export function TouchControls({
       </div>
 
       {/* Right Side: Contextual Interact Button + Multi-Touch Jump */}
-      <div className="pointer-events-auto flex items-end gap-2.5 sm:gap-3">
+      <div className="pointer-events-auto flex items-end gap-4 sm:gap-5">
         {nearbyInteractable && (
           <button
             type="button"
@@ -130,7 +137,7 @@ export function TouchControls({
               e.preventDefault();
               onInteract();
             }}
-            className="pixel-btn pixel-btn-gold h-14 touch-none gap-1.5 px-3.5 font-pixel text-[10px] shadow-lg select-none sm:h-16"
+            className="pixel-btn pixel-btn-gold h-14 touch-none gap-1.5 px-3.5 font-pixel text-[10px] shadow-lg select-none active:scale-95 sm:h-16"
           >
             {nearbyInteractable.type === "npc" ? (
               <MessageSquare className="h-4 w-4" />
@@ -150,9 +157,10 @@ export function TouchControls({
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={handlePointerDown("jump")}
             onPointerUp={handlePointerRelease}
+            onPointerLeave={handlePointerRelease}
             onPointerCancel={handlePointerRelease}
             onLostPointerCapture={handlePointerRelease}
-            className="pixel-btn pixel-btn-gold flex h-16 w-16 touch-none flex-col items-center justify-center gap-0.5 bg-[#D5A64A]/90 select-none sm:h-16 sm:w-20"
+            className="pixel-btn pixel-btn-gold flex h-16 w-16 touch-none flex-col items-center justify-center gap-0.5 bg-[#D5A64A]/90 select-none active:scale-95 sm:h-16 sm:w-20"
           >
             <ArrowUp className="h-6 w-6 stroke-[2.5]" />
             <span className="font-pixel text-[8px] sm:text-[9px]">LOMPAT</span>

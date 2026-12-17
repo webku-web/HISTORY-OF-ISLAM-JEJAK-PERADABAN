@@ -169,3 +169,100 @@ body {
     0 10px
   );
 }
+
+/* World Map 16-bit Atmospheric Animations (60fps GPU-friendly) */
+@keyframes map-cloud-drift {
+  0% {
+    transform: translateX(-30%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+@keyframes map-glint {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes map-dust-float {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 0px);
+  }
+  25% {
+    opacity: 0.65;
+  }
+  75% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(26px, -16px);
+  }
+}
+
+@keyframes map-run-bounce {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes map-gem-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(230, 184, 76, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(247, 220, 136, 0.95);
+  }
+}
+
+.animate-map-cloud {
+  animation: map-cloud-drift 48s linear infinite;
+}
+
+.animate-map-glint {
+  animation: map-glint 2.8s ease-in-out infinite;
+}
+
+.animate-map-dust {
+  animation: map-dust-float 7s ease-in-out infinite;
+}
+
+.animate-map-run-bounce {
+  animation: map-run-bounce 0.26s ease-in-out infinite;
+}
+
+.animate-map-gem-glow {
+  animation: map-gem-glow 2.2s ease-in-out infinite;
+}
+
+@keyframes phone-rotate-landscape {
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  50%,
+  80% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-phone-rotate {
+  animation: phone-rotate-landscape 2.6s ease-in-out infinite;
+}

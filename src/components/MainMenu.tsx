@@ -7,7 +7,6 @@ import {
   BookOpen,
   HelpCircle,
   Info,
-  Map,
   Play,
   ScrollText,
   Settings,
@@ -15,16 +14,19 @@ import {
 } from "lucide-react";
 import { CreditsModal, type CreditsTab } from "@/components/CreditsModal";
 import { HistoricalCollection } from "@/components/HistoricalCollection";
-import { LevelSelection } from "@/components/LevelSelection";
 import { SettingsModal } from "@/components/SettingsModal";
-import { LEVELS } from "@/data/levels";
+import { StudyBookModal } from "@/components/StudyBookModal";
+import {
+  getLevelCurriculum,
+  type LevelCurriculumData,
+} from "@/data/curriculum";
 import { isMuted, toggleMuted } from "@/lib/audio";
 import {
   createDefaultProgress,
   getProgress,
   resetProgress,
 } from "@/lib/storage";
-import type { LevelId, PlayerProgress } from "@/types/game";
+import type { PlayerProgress } from "@/types/game";
 
 interface ChamferButtonProps {
   variant: "gold" | "emerald";
@@ -79,7 +81,7 @@ function ChamferButton({
   );
 
   const outerClass =
-    "group chamfer-oct relative block h-[38px] sm:h-[42px] w-full bg-[#D5A64A] p-[2.5px] drop-shadow-[0_3px_0_rgba(7,20,17,0.85)] transition-transform duration-100 hover:brightness-110 active:translate-y-[2px]";
+    "group chamfer-oct relative block h-[38px] sm:h-[42px] [@media(max-height:500px)]:h-[31px] w-full bg-[#D5A64A] p-[2.5px] drop-shadow-[0_3px_0_rgba(7,20,17,0.85)] transition-transform duration-100 hover:brightness-110 active:translate-y-[2px]";
 
   if (href) {
     return (
@@ -90,7 +92,11 @@ function ChamferButton({
   }
 
   return (
-    <button type="button" onClick={onClick} className={`${outerClass} cursor-pointer text-left`}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${outerClass} cursor-pointer text-left`}
+    >
       {innerContent}
     </button>
   );
@@ -101,18 +107,18 @@ export function MainMenu() {
   const [muted, setMutedState] = useState(false);
   const [idleFrame, setIdleFrame] = useState<0 | 1>(0);
 
-  const [showLevelSelect, setShowLevelSelect] = useState(false);
   const [showCollection, setShowCollection] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
   const [creditsTab, setCreditsTab] = useState<CreditsTab>("howto");
   const [showSettings, setShowSettings] = useState(false);
+  const [studyBookLevel, setStudyBookLevel] =
+    useState<LevelCurriculumData | null>(null);
 
   useEffect(() => {
     setProgress(getProgress());
     setMutedState(isMuted());
   }, []);
 
-  // CSS Sprite Idle Breathing Animation (Frame 0 <-> Frame 1 every 450ms)
   useEffect(() => {
     const interval = window.setInterval(() => {
       setIdleFrame((prev) => (prev === 0 ? 1 : 0));
@@ -120,23 +126,17 @@ export function MainMenu() {
     return () => window.clearInterval(interval);
   }, []);
 
-  const totalCollected =
-    progress.levels[1].collectedItemIds.length +
-    progress.levels[2].collectedItemIds.length +
-    progress.levels[3].collectedItemIds.length;
+  const totalCollected = progress.collectedArtifacts.length;
+  const allCompleted = progress.completedLevels.length >= 5;
+  const hasProgress =
+    progress.completedLevels.length > 0 ||
+    totalCollected > 0 ||
+    progress.totalScore > 0;
 
-  const allCompleted =
-    progress.levels[1].completed &&
-    progress.levels[2].completed &&
-    progress.levels[3].completed;
+  const highestUnlockedLevel =
+    progress.unlockedLevels[progress.unlockedLevels.length - 1] ?? 1;
 
-  const highestUnlockedLevel: LevelId = progress.levels[3].unlocked
-    ? 3
-    : progress.levels[2].unlocked
-      ? 2
-      : 1;
-
-  const targetLevel: LevelId = progress.levels[progress.lastPlayedLevel]?.unlocked
+  const targetLevel = progress.levels[progress.lastPlayedLevel]?.unlocked
     ? progress.lastPlayedLevel
     : highestUnlockedLevel;
 
@@ -162,7 +162,7 @@ export function MainMenu() {
         className="pixelated fixed inset-0 h-full w-full object-cover object-[center_60%]"
       />
 
-      {/* Subtle Edge Vignette (preserves warm sunset sky brightness) */}
+      {/* Subtle Edge Vignette */}
       <div
         className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_center,transparent_52%,rgba(8,25,21,0.52)_100%)]"
         aria-hidden="true"
@@ -196,10 +196,9 @@ export function MainMenu() {
         </div>
       </div>
 
-      {/* 2b. Top-Right Plaque: Tagline (Parchment + Corner Rivets) */}
-      <div className="fixed top-3 right-3 z-20 hidden sm:block sm:top-4 sm:right-5">
+      {/* 2b. Top-Right Plaque: Tagline */}
+      <div className="fixed top-3 right-3 z-20 hidden sm:top-4 sm:right-5 sm:block">
         <div className="relative flex items-center gap-2 border-2 border-[#704B35] bg-[#E8D9B7] px-4 py-2 text-[#2B1D12] shadow-[inset_0_0_0_2px_rgba(213,166,74,0.45),0_4px_0_#2B1D12]">
-          {/* 4 Corner Rivets */}
           <span className="absolute top-1 left-1 h-1.5 w-1.5 bg-[#704B35]" />
           <span className="absolute top-1 right-1 h-1.5 w-1.5 bg-[#704B35]" />
           <span className="absolute bottom-1 left-1 h-1.5 w-1.5 bg-[#704B35]" />
@@ -229,45 +228,44 @@ export function MainMenu() {
       </div>
 
       {/* 4b. Bottom-Left Quote Plaque */}
-      <div className="fixed bottom-4 left-4 z-20 hidden sm:block">
+      <div className="fixed bottom-4 left-4 z-20 hidden sm:block [@media(max-height:500px)]:hidden">
         <div className="border-2 border-[#704B35] bg-[#E8D9B7] px-3.5 py-2 text-xs font-semibold italic text-[#2B1D12] shadow-[inset_0_0_0_1px_rgba(213,166,74,0.5),0_4px_0_#2B1D12]">
           &ldquo;Ilmu adalah cahaya bagi peradaban.&rdquo;
         </div>
       </div>
 
       {/* 3 & 5. Center Composition: Viewport-Responsive Logo + Compact Chamfered Buttons */}
-      <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-4 pt-3 pb-4">
-        {/* Main Dome Logo (Viewport-Height Responsive) */}
+      <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-4 pt-3 pb-4 [@media(max-height:500px)]:py-2">
         <img
           src="/assets/ui/logo.png"
           alt="History of Islam — Jejak Peradaban"
-          className="pixelated animate-float h-[30vh] min-h-[165px] max-h-[250px] w-auto object-contain drop-shadow-[0_6px_0_rgba(7,20,17,0.75)]"
+          className="pixelated animate-float h-[30vh] min-h-[165px] max-h-[250px] w-auto object-contain drop-shadow-[0_6px_0_rgba(7,20,17,0.75)] [@media(max-height:500px)]:h-[24vh] [@media(max-height:500px)]:min-h-[82px]"
         />
 
-        {/* Chamfered Octagonal RPG Button Stack */}
         <nav
           aria-label="Menu Utama"
-          className="mt-2 flex w-[260px] flex-col gap-1.5 sm:mt-2.5 sm:w-[300px] sm:gap-2"
+          className="mt-2 flex w-[260px] flex-col gap-1.5 sm:mt-2.5 sm:w-[300px] sm:gap-2 [@media(max-height:500px)]:mt-1.5 [@media(max-height:500px)]:gap-1"
         >
           <ChamferButton
             variant="gold"
             icon={<Play className="h-4 w-4 fill-current" />}
-            label="Mulai Permainan"
-            href={`/game?level=level-${targetLevel}`}
+            label={hasProgress ? "Lanjutkan Petualangan" : "Mulai Petualangan"}
+            href="/map"
           />
 
           <ChamferButton
             variant="emerald"
-            icon={<Map className="h-4 w-4" />}
-            label="Pilih Level"
-            onClick={() => setShowLevelSelect(true)}
+            icon={<BookOpen className="h-4 w-4" />}
+            label="Kitab Materi"
+            badge="5 BAB"
+            onClick={() => setStudyBookLevel(getLevelCurriculum(targetLevel))}
           />
 
           <ChamferButton
             variant="emerald"
             icon={<ScrollText className="h-4 w-4" />}
             label="Koleksi Sejarah"
-            badge={`${totalCollected}/9`}
+            badge={`${totalCollected}/15`}
             onClick={() => setShowCollection(true)}
           />
 
@@ -295,13 +293,6 @@ export function MainMenu() {
       </div>
 
       {/* Connected Modals */}
-      <LevelSelection
-        isOpen={showLevelSelect}
-        levels={LEVELS}
-        progress={progress}
-        onClose={() => setShowLevelSelect(false)}
-      />
-
       <HistoricalCollection
         isOpen={showCollection}
         progress={progress}
@@ -321,6 +312,17 @@ export function MainMenu() {
         onResetProgress={handleResetProgress}
         onClose={() => setShowSettings(false)}
       />
+
+      {studyBookLevel && (
+        <StudyBookModal
+          isOpen={true}
+          levelData={studyBookLevel}
+          allowChapterSwitch={true}
+          completedLevels={progress.completedLevels}
+          onSelectChapter={(lvl) => setStudyBookLevel(lvl)}
+          onClose={() => setStudyBookLevel(null)}
+        />
+      )}
     </div>
   );
 }

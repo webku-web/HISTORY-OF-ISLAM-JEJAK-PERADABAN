@@ -1,33 +1,51 @@
-import type { LevelId } from "@/types/game";
-
 export interface TouchInputState {
   left: boolean;
   right: boolean;
   jump: boolean;
 }
 
+export interface NearbyInteractable {
+  type: "npc" | "gate";
+  id: string;
+  label: string;
+}
+
 export interface HudUpdatePayload {
-  levelId: LevelId;
+  levelId: number;
   lives: number;
   maxLives: number;
   collectedItemIds: string[];
   totalItems: number;
+  talkedNpcIds: string[];
+  totalNpcs: number;
   statusMessage?: string;
 }
 
 export type GameEventMap = {
   // Phaser -> React
-  ITEM_COLLECTED: { levelId: LevelId; itemId: string };
-  GATE_REACHED: { levelId: LevelId };
+  ITEM_COLLECTED: { levelId: number; itemId: string };
+  NPC_INTERACT: { levelId: number; npcId: string };
+  GATE_REACHED: { levelId: number };
+  GATE_LOCKED_HINT: {
+    levelId: number;
+    collectedCount: number;
+    totalItems: number;
+  };
+  NEARBY_INTERACTABLE: NearbyInteractable | null;
   HUD_UPDATE: HudUpdatePayload;
-  GAME_OVER: { levelId: LevelId };
+  GAME_OVER: { levelId: number };
   PAUSE_TOGGLED: { paused: boolean };
+  OPEN_STUDY_BOOK: void;
+  SCENE_READY: void;
 
   // React -> Phaser
+  SET_MODAL_PAUSED: { paused: boolean };
   RESUME_GAME: void;
   PAUSE_GAME: void;
   RESTART_LEVEL: void;
   TOUCH_INPUT: TouchInputState;
+  TRIGGER_INTERACT: void;
+  NPC_TALKED_UPDATED: { npcId: string };
 };
 
 type Listener<T> = (payload: T) => void;

@@ -1,11 +1,18 @@
 import Phaser from "phaser";
-import { getItemsByLevel } from "@/data/items";
-import { getLevelById } from "@/data/levels";
-import { GAME_HEIGHT } from "@/game/config";
-import { gameEvents, type TouchInputState } from "@/game/events";
 import {
+  getLevelCurriculum,
+  type LevelCurriculumData,
+  type NpcData,
+} from "@/data/curriculum";
+import { GAME_HEIGHT } from "@/game/config";
+import {
+  gameEvents,
+  type NearbyInteractable,
+  type TouchInputState,
+} from "@/game/events";
+import {
+  getLevelLayout,
   GROUND_TOP_Y,
-  LEVEL_LAYOUTS,
   PLATFORM_HEIGHT,
   PLATFORM_WIDTH,
   TILE_SIZE,
@@ -13,12 +20,13 @@ import {
   type PropType,
 } from "@/game/levelsLayout";
 import { playCollect, playHit, playJump } from "@/lib/audio";
-import type { LevelId } from "@/types/game";
 
-const PLAYER_SCALE = 0.45;
+const PLAYER_SCALE = 0.5;
 const PLAYER_SPEED = 310;
 const PLAYER_JUMP_VELOCITY = -650;
 const MAX_LIVES = 3;
+const NPC_INTERACT_RADIUS = 95;
+const GATE_INTERACT_RADIUS = 115;
 
 // Explicit depth layers for clear figure-ground separation
 const DEPTH_BG = 0;
@@ -29,6 +37,7 @@ const DEPTH_GROUND = 5;
 const DEPTH_ROCK_SHADOW = 5.5;
 const DEPTH_GATE_GLOW = 5.5;
 const DEPTH_OBSTACLE_GATE = 6;
+const DEPTH_NPC = 7;
 const DEPTH_ITEM_GLOW = 7;
 const DEPTH_ITEM = 8;
 const DEPTH_ATMO_FRONT = 9;
@@ -36,12 +45,21 @@ const DEPTH_PLAYER = 10;
 const DEPTH_PARTICLES_TEXT = 12;
 
 export interface GameSceneInitData {
-  levelId?: LevelId;
+  levelId?: number;
   initialCollectedIds?: string[];
+  initialTalkedNpcIds?: string[];
+}
+
+interface NpcEntity {
+  data: NpcData;
+  sprite: Phaser.GameObjects.Image;
+  badge: Phaser.GameObjects.Text;
+  prompt: Phaser.GameObjects.Text;
 }
 
 export class GameScene extends Phaser.Scene {
-  private levelId: LevelId = 1;
+  private levelId = 1;
+  private levelData!: LevelCurriculumData;
   private layout!: LevelLayout;
 
   private bgTile!: Phaser.GameObjects.TileSprite;
@@ -52,7 +70,10 @@ export class GameScene extends Phaser.Scene {
   private itemGroup!: Phaser.Physics.Arcade.Group;
   private gate!: Phaser.Physics.Arcade.Sprite;
   private gateGlow!: Phaser.GameObjects.Image;
+  private gatePrompt!: Phaser.GameObjects.Text;
   private gateHintBadge?: Phaser.GameObjects.Text;
+
+  private npcEntities: NpcEntity[] = [];
 
   private dustEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   private goldEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -63,6 +84,9 @@ export class GameScene extends Phaser.Scene {
   private keyD!: Phaser.Input.Keyboard.Key;
   private keyW!: Phaser.Input.Keyboard.Key;
   private keySpace!: Phaser.Input.Keyboard.Key;
+  private keyE!: Phaser.Input.Keyboard.Key;
+  private keyEnter!: Phaser.Input.Keyboard.Key;
+  private keyM!: Phaser.Input.Keyboard.Key;
   private keyEsc!: Phaser.Input.Keyboard.Key;
 
   private touchInput: TouchInputState = { left: false, right: false, jump: false };
@@ -72,17 +96,19 @@ export class GameScene extends Phaser.Scene {
   private collectedItemIds = new Set<string>();
   private initiallyCollectedIds = new Set<string>();
   private visitedItemIdsThisRun = new Set<string>();
+  private talkedNpcIds = new Set<string>();
 
   private lastSafeX = 120;
   private lastSafeY = GROUND_TOP_Y - 70;
   private isInvulnerable = false;
   private isPausedByOverlay = false;
   private isGameOver = false;
-  private gateTriggered = false;
   private isGateOpenVisual = false;
   private wasOnGround = false;
   private coyoteTimerMs = 0;
+  private lastGateHintTime = 0;
 
+  private currentNearby: NearbyInteractable | null = null;
   private unsubscribers: Array<() => void> = [];
 
   constructor() {
@@ -90,18 +116,32 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data?: GameSceneInitData): void {
-    const registryLevel = this.game.registry.get("levelId") as LevelId | undefined;
+    const registryLevel = this.game.registry.get("levelId") as number | undefined;
     const registryCollected = this.game.registry.get("initialCollectedIds") as
+      | string[]
+      | undefined;
+    const registryTalked = this.game.registry.get("initialTalkedNpcIds") as
       | string[]
       | undefined;
 
     this.levelId = data?.levelId ?? registryLevel ?? 1;
-    this.layout = LEVEL_LAYOUTS[this.levelId];
+    this.levelData = getLevelCurriculum(this.levelId);
+    this.layout = getLevelLayout(this.levelId);
 
-    const saved = data?.initialCollectedIds ?? registryCollected ?? [];
-    this.collectedItemIds = new Set(saved);
-    this.initiallyCollectedIds = new Set(saved);
+    const levelArtifactIds = new Set(this.levelData.artifacts.map((a) => a.id));
+    const savedCollected = (data?.initialCollectedIds ?? registryCollected ?? []).filter(
+      (id) => levelArtifactIds.has(id)
+    );
+    const levelNpcIds = new Set(this.levelData.npcs.map((n) => n.id));
+    const savedTalked = (data?.initialTalkedNpcIds ?? registryTalked ?? []).filter((id) =>
+      levelNpcIds.has(id)
+    );
+
+    this.collectedItemIds = new Set(savedCollected);
+    this.initiallyCollectedIds = new Set(savedCollected);
     this.visitedItemIdsThisRun = new Set();
+    this.talkedNpcIds = new Set(savedTalked);
+    this.npcEntities = [];
 
     this.lives = MAX_LIVES;
     this.lastSafeX = 120;
@@ -109,43 +149,57 @@ export class GameScene extends Phaser.Scene {
     this.isInvulnerable = false;
     this.isPausedByOverlay = false;
     this.isGameOver = false;
-    this.gateTriggered = false;
     this.isGateOpenVisual = false;
     this.wasOnGround = false;
     this.coyoteTimerMs = 0;
+    this.lastGateHintTime = 0;
+    this.currentNearby = null;
     this.touchInput = { left: false, right: false, jump: false };
     this.prevTouchJump = false;
   }
 
   preload(): void {
-    const levelConfig = getLevelById(this.levelId);
-    const bgPath =
-      levelConfig?.backgroundPath ?? `/assets/backgrounds/bg-level-${this.levelId}.jpeg`;
+    const loadImgSafe = (key: string, path: string) => {
+      if (!this.textures.exists(key)) {
+        this.load.image(key, path);
+      }
+    };
 
-    this.load.spritesheet("player", "/assets/characters/player-sheet.png", {
-      frameWidth: 256,
-      frameHeight: 256,
-    });
+    if (!this.textures.exists("player")) {
+      this.load.spritesheet("player", "/assets/characters/player-sheet.png", {
+        frameWidth: 256,
+        frameHeight: 256,
+      });
+    }
 
-    this.load.image("bg-level", bgPath);
-    this.load.image("ground-top-raw", "/assets/tiles/ground-top.png");
-    this.load.image("ground-fill-raw", "/assets/tiles/ground-fill.png");
-    this.load.image("platform-raw", "/assets/tiles/platform.png");
-    this.load.image("rock-raw", "/assets/obstacles/rock.png");
-    this.load.image("knowledge-gate-raw", "/assets/structures/knowledge-gate.png");
-    this.load.image(
+    // Dynamic background for current level (1..5)
+    loadImgSafe(this.levelData.backgroundKey, this.levelData.backgroundPath);
+
+    // Core environment assets
+    loadImgSafe("ground-top-raw", "/assets/tiles/ground-top.png");
+    loadImgSafe("ground-fill-raw", "/assets/tiles/ground-fill.png");
+    loadImgSafe("platform-raw", "/assets/tiles/platform.png");
+    loadImgSafe("rock-raw", "/assets/obstacles/rock.png");
+    loadImgSafe("knowledge-gate-raw", "/assets/structures/knowledge-gate.png");
+    loadImgSafe(
       "knowledge-gate-open-raw",
       "/assets/structures/knowledge-gate-open.png"
     );
 
-    this.load.image("prop-pillar-raw", "/assets/props/prop-pillar.png");
-    this.load.image("prop-lantern-raw", "/assets/props/prop-lantern.png");
-    this.load.image("prop-crate-raw", "/assets/props/prop-crate.png");
-    this.load.image("prop-plant-raw", "/assets/props/prop-plant.png");
+    // Decorative props
+    loadImgSafe("prop-pillar-raw", "/assets/props/prop-pillar.png");
+    loadImgSafe("prop-lantern-raw", "/assets/props/prop-lantern.png");
+    loadImgSafe("prop-crate-raw", "/assets/props/prop-crate.png");
+    loadImgSafe("prop-plant-raw", "/assets/props/prop-plant.png");
 
-    const levelItems = getItemsByLevel(this.levelId);
-    levelItems.forEach((item) => {
-      this.load.image(`item-raw-${item.id}`, item.imagePath);
+    // 3 Dynamic artifacts for current level
+    this.levelData.artifacts.forEach((artifact) => {
+      loadImgSafe(`item-raw-${artifact.assetKey}`, artifact.imagePath);
+    });
+
+    // 2 Dynamic NPC sprites for current level
+    this.levelData.npcs.forEach((npc) => {
+      loadImgSafe(`${npc.spriteKey}-raw`, npc.spritePath);
     });
   }
 
@@ -156,32 +210,45 @@ export class GameScene extends Phaser.Scene {
 
     const worldWidth = this.layout.totalTiles * TILE_SIZE;
     const viewWidth = this.scale.width;
-    const bgImg = this.textures.get("bg-level").getSourceImage() as HTMLImageElement | null;
+    const bgImg = this.textures
+      .get(this.levelData.backgroundKey)
+      .getSourceImage() as HTMLImageElement | null;
     const texHeight = bgImg?.height || 1530;
     const bgScale = GAME_HEIGHT / texHeight;
 
     // 1. Dynamic Full-Width Parallax Background (depth 0)
     this.bgTile = this.add
-      .tileSprite(0, 0, viewWidth, GAME_HEIGHT, "bg-level")
+      .tileSprite(0, 0, viewWidth, GAME_HEIGHT, this.levelData.backgroundKey)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setTileScale(bgScale, bgScale)
       .setDepth(DEPTH_BG);
 
     // 2. Dynamic Full-Width Atmospheric Dimming Overlay (depth 1)
+    const dimAlpha = this.levelId === 3 ? 0.28 : 0.34;
     this.dimOverlay = this.add
-      .rectangle(0, 0, viewWidth, GAME_HEIGHT, 0x121c19, 0.35)
+      .rectangle(0, 0, viewWidth, GAME_HEIGHT, 0x121c19, dimAlpha)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(DEPTH_DIM_OVERLAY);
 
-    this.physics.world.setBounds(0, 0, worldWidth, GAME_HEIGHT + 240, true, true, true, false);
+    this.physics.world.setBounds(
+      0,
+      0,
+      worldWidth,
+      GAME_HEIGHT + 240,
+      true,
+      true,
+      true,
+      false
+    );
     this.cameras.main.setBounds(0, 0, worldWidth, GAME_HEIGHT);
 
     this.buildProps();
     this.buildPlatformSupportPillars();
     this.buildLevelGeometry();
     this.buildKnowledgeGate();
+    this.buildNpcs();
     this.buildCollectibles();
     this.buildPlayer();
     this.buildParticles();
@@ -192,14 +259,21 @@ export class GameScene extends Phaser.Scene {
     this.registerEventBusListeners();
 
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-
     this.scale.on("resize", this.handleResize, this);
 
-    if (this.collectedItemIds.size >= this.layout.items.length) {
+    // Unlock Knowledge Gate visually if 3/3 artifacts are already collected
+    if (this.collectedItemIds.size >= this.levelData.artifacts.length) {
       this.openKnowledgeGateVisual(false);
     }
 
-    this.emitHudUpdate("Jelajahi lintasan & kumpulkan 3 artefak sejarah!");
+    this.emitHudUpdate(
+      `Bab ${this.levelId}: Kumpulkan 3 artefak & temui 2 cendekiawan!`
+    );
+
+    // Sync initial pause state from registry & notify React that scene is ready
+    const initialPaused = Boolean(this.game.registry.get("isPaused"));
+    this.setModalPaused(initialPaused);
+    gameEvents.emit("SCENE_READY", undefined);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off("resize", this.handleResize, this);
@@ -238,7 +312,9 @@ export class GameScene extends Phaser.Scene {
     if (this.textures.exists(targetKey)) return true;
     if (!this.textures.exists(sourceKey)) return false;
 
-    const sourceImg = this.textures.get(sourceKey).getSourceImage() as HTMLImageElement | null;
+    const sourceImg = this.textures
+      .get(sourceKey)
+      .getSourceImage() as HTMLImageElement | null;
     if (!sourceImg || !sourceImg.width || !sourceImg.height) return false;
 
     const sw = sourceImg.width;
@@ -290,7 +366,17 @@ export class GameScene extends Phaser.Scene {
       const drawH = Math.round(cropH * scale);
       const drawX = Math.round((targetW - drawW) / 2);
       const drawY = Math.round(targetH - drawH);
-      ctx.drawImage(sourceImg, cropX, cropY, cropW, cropH, drawX, drawY, drawW, drawH);
+      ctx.drawImage(
+        sourceImg,
+        cropX,
+        cropY,
+        cropW,
+        cropH,
+        drawX,
+        drawY,
+        drawW,
+        drawH
+      );
     } else {
       ctx.drawImage(sourceImg, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH);
     }
@@ -324,60 +410,44 @@ export class GameScene extends Phaser.Scene {
     this.cropOpaqueTexture("prop-crate-raw", "prop-crate", 60, 56, true);
     this.cropOpaqueTexture("prop-plant-raw", "prop-plant", 68, 82, true);
 
-    const levelItems = getItemsByLevel(this.levelId);
-    levelItems.forEach((item) => {
-      this.cropOpaqueTexture(`item-raw-${item.id}`, `item-${item.id}`, 64, 64, true);
+    this.levelData.artifacts.forEach((artifact) => {
+      this.cropOpaqueTexture(
+        `item-raw-${artifact.assetKey}`,
+        `item-${artifact.assetKey}`,
+        56,
+        56,
+        true
+      );
+    });
+
+    this.levelData.npcs.forEach((npc) => {
+      this.cropOpaqueTexture(
+        `${npc.spriteKey}-raw`,
+        npc.spriteKey,
+        86,
+        92,
+        true
+      );
     });
   }
 
   private createProceduralTextures(): void {
-    if (!this.textures.exists("particle-dust")) {
-      const gDust = this.make.graphics({ x: 0, y: 0 });
-      gDust.fillStyle(0xe8d9b7, 1);
-      gDust.fillRect(0, 0, 4, 4);
-      gDust.generateTexture("particle-dust", 4, 4);
-      gDust.destroy();
-    }
+    const makeRectTex = (key: string, w: number, h: number, color: number) => {
+      if (this.textures.exists(key)) return;
+      const g = this.make.graphics({ x: 0, y: 0 });
+      g.fillStyle(color, 1);
+      g.fillRect(0, 0, w, h);
+      g.generateTexture(key, w, h);
+      g.destroy();
+    };
 
-    if (!this.textures.exists("particle-gold")) {
-      const gGold = this.make.graphics({ x: 0, y: 0 });
-      gGold.fillStyle(0xd5a64a, 1);
-      gGold.fillRect(0, 0, 4, 4);
-      gGold.generateTexture("particle-gold", 4, 4);
-      gGold.destroy();
-    }
-
-    if (!this.textures.exists("atmo-warm")) {
-      const gWarm = this.make.graphics({ x: 0, y: 0 });
-      gWarm.fillStyle(0xe8d9b7, 1);
-      gWarm.fillRect(0, 0, 3, 3);
-      gWarm.generateTexture("atmo-warm", 3, 3);
-      gWarm.destroy();
-    }
-
-    if (!this.textures.exists("atmo-star")) {
-      const gStar = this.make.graphics({ x: 0, y: 0 });
-      gStar.fillStyle(0xfde68a, 1);
-      gStar.fillRect(0, 0, 3, 3);
-      gStar.generateTexture("atmo-star", 3, 3);
-      gStar.destroy();
-    }
-
-    if (!this.textures.exists("atmo-blue")) {
-      const gBlue = this.make.graphics({ x: 0, y: 0 });
-      gBlue.fillStyle(0x93c5fd, 1);
-      gBlue.fillRect(0, 0, 3, 3);
-      gBlue.generateTexture("atmo-blue", 3, 3);
-      gBlue.destroy();
-    }
-
-    if (!this.textures.exists("atmo-leaf")) {
-      const gLeaf = this.make.graphics({ x: 0, y: 0 });
-      gLeaf.fillStyle(0x6ee7b7, 1);
-      gLeaf.fillRect(0, 0, 4, 3);
-      gLeaf.generateTexture("atmo-leaf", 4, 3);
-      gLeaf.destroy();
-    }
+    makeRectTex("particle-dust", 4, 4, 0xe8d9b7);
+    makeRectTex("particle-gold", 4, 4, 0xd5a64a);
+    makeRectTex("atmo-warm", 3, 3, 0xe8d9b7);
+    makeRectTex("atmo-star", 3, 3, 0xfde68a);
+    makeRectTex("atmo-blue", 3, 3, 0x93c5fd);
+    makeRectTex("atmo-leaf", 4, 3, 0x6ee7b7);
+    makeRectTex("atmo-dusk", 3, 3, 0xf59e0b);
 
     if (!this.textures.exists("glow-gold")) {
       const gGlow = this.make.graphics({ x: 0, y: 0 });
@@ -404,12 +474,12 @@ export class GameScene extends Phaser.Scene {
     if (!this.textures.exists("item-fallback")) {
       const gFallback = this.make.graphics({ x: 0, y: 0 });
       gFallback.fillStyle(0x123b32, 1);
-      gFallback.fillRoundedRect(4, 4, 56, 56, 10);
-      gFallback.lineStyle(4, 0xd5a64a, 1);
-      gFallback.strokeRoundedRect(4, 4, 56, 56, 10);
+      gFallback.fillRoundedRect(4, 4, 48, 48, 8);
+      gFallback.lineStyle(3, 0xd5a64a, 1);
+      gFallback.strokeRoundedRect(4, 4, 48, 48, 8);
       gFallback.fillStyle(0xd5a64a, 1);
-      gFallback.fillRect(20, 20, 24, 24);
-      gFallback.generateTexture("item-fallback", 64, 64);
+      gFallback.fillRect(18, 18, 20, 20);
+      gFallback.generateTexture("item-fallback", 56, 56);
       gFallback.destroy();
     }
   }
@@ -443,14 +513,11 @@ export class GameScene extends Phaser.Scene {
 
   private isGapTile(tileIndex: number): boolean {
     return this.layout.gaps.some(
-      (gap) => tileIndex >= gap.startTile && tileIndex < gap.startTile + gap.lengthTiles
+      (gap) =>
+        tileIndex >= gap.startTile && tileIndex < gap.startTile + gap.lengthTiles
     );
   }
 
-  /**
-   * Decorative props (crate, plant, lantern) pushed visually into the background
-   * (depth 3, alpha 0.75, muted tint) for clear figure-ground separation from rocks.
-   */
   private buildProps(): void {
     const textureMap: Record<PropType, string> = {
       lantern: "prop-lantern",
@@ -458,12 +525,7 @@ export class GameScene extends Phaser.Scene {
       plant: "prop-plant",
     };
 
-    const tintMap: Record<LevelId, number> = {
-      1: 0xc9b99b,
-      2: 0x8e9eb8,
-      3: 0xb8c7b2,
-    };
-    const propTint = tintMap[this.levelId];
+    const propTint = this.levelData.ambientTint;
 
     this.layout.props.forEach((prop, idx) => {
       const yPos = GROUND_TOP_Y + 2;
@@ -496,12 +558,8 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /**
-   * Pillars (prop-pillar) used exclusively as architectural supports beneath floating platforms
-   * whenever solid ground exists below (never over pits or colliding with rocks).
-   */
   private buildPlatformSupportPillars(): void {
-    const pillarTint = this.levelId === 2 ? 0x7a8ba3 : 0xb8a890;
+    const pillarTint = this.levelData.ambientTint;
 
     this.layout.platforms.forEach((plat) => {
       const candidates = [plat.x, plat.x - 56, plat.x + 56];
@@ -531,7 +589,14 @@ export class GameScene extends Phaser.Scene {
     this.groundGroup = this.physics.add.staticGroup();
     this.rockGroup = this.physics.add.staticGroup();
 
-    // Ground tiles (64x64 at depth 5)
+    // Subtle ground tint blended with ambientTint per level
+    const tileTint =
+      this.levelId === 3
+        ? 0xb8c6db
+        : this.levelId === 5
+          ? 0xe8c9ba
+          : 0xf4ece0;
+
     for (let i = 0; i < this.layout.totalTiles; i++) {
       if (this.isGapTile(i)) continue;
 
@@ -541,15 +606,19 @@ export class GameScene extends Phaser.Scene {
         GROUND_TOP_Y + TILE_SIZE / 2,
         "ground-top"
       ) as Phaser.Physics.Arcade.Sprite;
-      topTile.setDepth(DEPTH_GROUND).setDisplaySize(TILE_SIZE, TILE_SIZE).refreshBody();
+      topTile
+        .setDepth(DEPTH_GROUND)
+        .setDisplaySize(TILE_SIZE, TILE_SIZE)
+        .setTint(tileTint)
+        .refreshBody();
 
       this.add
         .image(centerX, GROUND_TOP_Y + TILE_SIZE + TILE_SIZE / 2, "ground-fill")
         .setDisplaySize(TILE_SIZE, TILE_SIZE)
+        .setTint(tileTint)
         .setDepth(DEPTH_GROUND);
     }
 
-    // Floating platforms (192x48 at depth 5)
     this.layout.platforms.forEach((plat) => {
       const tile = this.groundGroup.create(
         plat.x,
@@ -559,10 +628,10 @@ export class GameScene extends Phaser.Scene {
       tile
         .setDepth(DEPTH_GROUND)
         .setDisplaySize(PLATFORM_WIDTH, PLATFORM_HEIGHT)
+        .setTint(tileTint)
         .refreshBody();
     });
 
-    // Rock obstacles (depth 6, full alpha, grounded with dark contact shadow ellipse)
     this.layout.rocks.forEach((rockDef) => {
       this.add
         .ellipse(rockDef.x, GROUND_TOP_Y + 2, 56, 12, 0x050d0b, 0.6)
@@ -585,25 +654,81 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  private buildNpcs(): void {
+    this.npcEntities = [];
+
+    this.levelData.npcs.forEach((npc) => {
+      const worldX = Math.round(this.layout.playableWidth * npc.worldXRatio);
+      const yPos = GROUND_TOP_Y + 2;
+
+      // Ground contact shadow
+      this.add
+        .ellipse(worldX, GROUND_TOP_Y + 2, 48, 10, 0x050d0b, 0.45)
+        .setDepth(DEPTH_ROCK_SHADOW);
+
+      const sprite = this.add
+        .image(worldX, yPos, npc.spriteKey)
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH_NPC);
+
+      // Gentle idle breathing animation
+      this.tweens.add({
+        targets: sprite,
+        scaleY: { from: 1, to: 1.03 },
+        duration: 1100,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+
+      const talked = this.talkedNpcIds.has(npc.id);
+      const badge = this.add
+        .text(worldX, yPos - 104, talked ? "✓" : "!", {
+          fontFamily: "Silkscreen, monospace",
+          fontSize: "13px",
+          color: talked ? "#E8D9B7" : "#081915",
+          backgroundColor: talked ? "#166534" : "#D5A64A",
+          padding: { x: 6, y: 2 },
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH_PARTICLES_TEXT);
+
+      this.tweens.add({
+        targets: badge,
+        y: yPos - 110,
+        duration: 850,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+
+      const prompt = this.add
+        .text(worldX, yPos - 134, `[E] Bicara: ${npc.name}`, {
+          fontFamily: "Silkscreen, monospace",
+          fontSize: "10px",
+          color: "#E8D9B7",
+          backgroundColor: "#123B32",
+          padding: { x: 7, y: 4 },
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH_PARTICLES_TEXT)
+        .setVisible(false);
+
+      this.npcEntities.push({ data: npc, sprite, badge, prompt });
+    });
+  }
+
   private buildKnowledgeGate(): void {
     this.gateGlow = this.add
       .image(this.layout.gateX, GROUND_TOP_Y - 96, "glow-gold")
-      .setScale(2.3)
+      .setScale(2.2)
+      .setAlpha(0.25)
       .setDepth(DEPTH_GATE_GLOW);
-
-    this.tweens.add({
-      targets: this.gateGlow,
-      scale: { from: 2.15, to: 2.55 },
-      alpha: { from: 0.6, to: 0.95 },
-      duration: 1500,
-      yoyo: true,
-      repeat: -1,
-      ease: "Sine.easeInOut",
-    });
 
     this.gate = this.physics.add
       .sprite(this.layout.gateX, GROUND_TOP_Y, "knowledge-gate")
       .setOrigin(0.5, 1)
+      .setAlpha(0.72)
       .setDepth(DEPTH_OBSTACLE_GATE)
       .setDisplaySize(160, 192);
 
@@ -614,25 +739,48 @@ export class GameScene extends Phaser.Scene {
     gateBody.setOffset(25, 22);
 
     this.add
-      .text(this.layout.gateX, GROUND_TOP_Y - 210, "KNOWLEDGE GATE", {
+      .text(this.layout.gateX, GROUND_TOP_Y - 208, "KNOWLEDGE GATE", {
         fontFamily: "Silkscreen, monospace",
-        fontSize: "12px",
+        fontSize: "11px",
         color: "#D5A64A",
         backgroundColor: "#123B32",
         padding: { x: 8, y: 4 },
       })
       .setOrigin(0.5)
       .setDepth(DEPTH_PARTICLES_TEXT);
+
+    this.gatePrompt = this.add
+      .text(this.layout.gateX, GROUND_TOP_Y - 236, "[E] Masuki Knowledge Gate", {
+        fontFamily: "Silkscreen, monospace",
+        fontSize: "10px",
+        color: "#081915",
+        backgroundColor: "#D5A64A",
+        padding: { x: 8, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH_PARTICLES_TEXT)
+      .setVisible(false);
   }
 
   private openKnowledgeGateVisual(withEffect: boolean): void {
     if (this.isGateOpenVisual) return;
     this.isGateOpenVisual = true;
 
+    this.gate.setAlpha(1);
     if (this.textures.exists("knowledge-gate-open")) {
       this.gate.setTexture("knowledge-gate-open");
       this.gate.setDisplaySize(160, 192);
     }
+
+    this.tweens.add({
+      targets: this.gateGlow,
+      scale: { from: 2.15, to: 2.6 },
+      alpha: { from: 0.65, to: 1 },
+      duration: 1400,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
 
     if (withEffect) {
       this.goldEmitter.emitParticleAt(this.gate.x, this.gate.y - 96, 28);
@@ -648,7 +796,10 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.layout.items.forEach((placement, index) => {
-      const requestedKey = `item-${placement.itemId}`;
+      const artifact = this.levelData.artifacts[placement.artifactIndex];
+      if (!artifact) return;
+
+      const requestedKey = `item-${artifact.assetKey}`;
       const textureKey = this.textures.exists(requestedKey)
         ? requestedKey
         : "item-fallback";
@@ -656,7 +807,7 @@ export class GameScene extends Phaser.Scene {
       const glow = this.add
         .image(placement.x, placement.y, "glow-gold")
         .setDepth(DEPTH_ITEM_GLOW)
-        .setScale(1.05);
+        .setScale(0.95);
 
       const itemSprite = this.itemGroup.create(
         placement.x,
@@ -664,18 +815,18 @@ export class GameScene extends Phaser.Scene {
         textureKey
       ) as Phaser.Physics.Arcade.Sprite;
 
-      itemSprite.setDepth(DEPTH_ITEM).setDisplaySize(64, 64);
-      itemSprite.setData("itemId", placement.itemId);
+      itemSprite.setDepth(DEPTH_ITEM).setDisplaySize(54, 54);
+      itemSprite.setData("itemId", artifact.id);
       itemSprite.setData("glow", glow);
 
-      const alreadySaved = this.initiallyCollectedIds.has(placement.itemId);
+      const alreadySaved = this.initiallyCollectedIds.has(artifact.id);
       if (alreadySaved) {
-        itemSprite.setAlpha(0.75);
-        glow.setAlpha(0.5);
+        itemSprite.setAlpha(0.8);
+        glow.setAlpha(0.55);
         const badge = this.add
-          .text(placement.x, placement.y - 46, "TERKUMPUL", {
+          .text(placement.x, placement.y - 42, "TERKUMPUL", {
             fontFamily: "Silkscreen, monospace",
-            fontSize: "10px",
+            fontSize: "9px",
             color: "#D5A64A",
             backgroundColor: "#123B32",
             padding: { x: 4, y: 2 },
@@ -697,8 +848,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private buildPlayer(): void {
+    // At scale 0.50, 184px opaque height -> 92px visual height (matches 92px NPC height).
+    // With origin (0.5, 0.5), offsetY=38 + height=184 = 222 (exact bottom of shoes in 256x256 frame).
+    // Spawn just above GROUND_TOP_Y so player settles flush onto ground immediately.
     this.player = this.physics.add
-      .sprite(120, GROUND_TOP_Y - 70, "player", 0)
+      .sprite(120, GROUND_TOP_Y - 58, "player", 0)
       .setScale(PLAYER_SCALE)
       .setDepth(DEPTH_PLAYER)
       .setCollideWorldBounds(true);
@@ -706,6 +860,7 @@ export class GameScene extends Phaser.Scene {
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     body.setSize(68, 184);
     body.setOffset(94, 38);
+    body.allowGravity = true;
     body.setMaxVelocity(420, 940);
 
     this.player.play("player-idle");
@@ -753,10 +908,10 @@ export class GameScene extends Phaser.Scene {
         x: { min: -55, max: 55 },
         y: { min: -70, max: 60 },
         speedY: { min: -38, max: -14 },
-        scale: { start: 1.3, end: 0 },
-        alpha: { start: 0.75, end: 0 },
+        scale: { start: 1.2, end: 0 },
+        alpha: { start: 0.65, end: 0 },
         lifespan: 1450,
-        frequency: 220,
+        frequency: 240,
       }
     );
     gateAmbient.setDepth(DEPTH_PARTICLES_TEXT);
@@ -765,7 +920,7 @@ export class GameScene extends Phaser.Scene {
   private buildAtmosphericParticles(): void {
     const viewW = Math.max(this.scale.width, 1280);
 
-    if (this.levelId === 1) {
+    if (this.levelId === 1 || this.levelId === 4) {
       const sunDust = this.add.particles(0, 0, "atmo-warm", {
         x: { min: 0, max: viewW },
         y: { min: 20, max: GAME_HEIGHT - 140 },
@@ -781,6 +936,21 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.levelId === 2) {
+      const leaves = this.add.particles(0, 0, "atmo-leaf", {
+        x: { min: 60, max: viewW + 80 },
+        y: { min: 20, max: GAME_HEIGHT - 180 },
+        speedX: { min: -26, max: -10 },
+        speedY: { min: 12, max: 28 },
+        scale: { start: 1.4, end: 0.7 },
+        alpha: { start: 0.55, end: 0 },
+        lifespan: 3800,
+        frequency: 220,
+      });
+      leaves.setScrollFactor(0.4).setDepth(DEPTH_ATMO_FRONT);
+      return;
+    }
+
+    if (this.levelId === 3) {
       const nightGold = this.add.particles(0, 0, "atmo-star", {
         x: { min: 0, max: viewW },
         y: { min: 30, max: GAME_HEIGHT - 160 },
@@ -807,29 +977,18 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const leaves = this.add.particles(0, 0, "atmo-leaf", {
-      x: { min: 60, max: viewW + 80 },
-      y: { min: 20, max: GAME_HEIGHT - 180 },
-      speedX: { min: -26, max: -10 },
-      speedY: { min: 12, max: 28 },
-      scale: { start: 1.4, end: 0.7 },
-      alpha: { start: 0.55, end: 0 },
-      lifespan: 3800,
-      frequency: 220,
-    });
-    leaves.setScrollFactor(0.4).setDepth(DEPTH_ATMO_FRONT);
-
-    const warmPollen = this.add.particles(0, 0, "particle-gold", {
+    // Level 5 (Senja Peradaban): warm amber dusk particles
+    const duskEmbers = this.add.particles(0, 0, "atmo-dusk", {
       x: { min: 0, max: viewW },
       y: { min: 60, max: GAME_HEIGHT - 140 },
-      speedX: { min: -14, max: 10 },
-      speedY: { min: -10, max: 12 },
-      scale: { start: 0.9, end: 0 },
-      alpha: { start: 0.45, end: 0 },
-      lifespan: 3400,
-      frequency: 280,
+      speedX: { min: -18, max: 12 },
+      speedY: { min: -14, max: 8 },
+      scale: { start: 1.2, end: 0.2 },
+      alpha: { start: 0.55, end: 0 },
+      lifespan: 3600,
+      frequency: 210,
     });
-    warmPollen.setScrollFactor(0.35).setDepth(DEPTH_ATMO_BACK);
+    duskEmbers.setScrollFactor(0.35).setDepth(DEPTH_ATMO_BACK);
   }
 
   private buildGateHintBadge(): void {
@@ -881,6 +1040,9 @@ export class GameScene extends Phaser.Scene {
     this.keyD = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
     this.keyW = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
     this.keySpace = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    this.keyE = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.keyEnter = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+    this.keyM = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.M);
     this.keyEsc = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
   }
 
@@ -904,50 +1066,82 @@ export class GameScene extends Phaser.Scene {
       undefined,
       this
     );
-
-    this.physics.add.overlap(
-      this.player,
-      this.gate,
-      () => this.handleReachGate(),
-      undefined,
-      this
-    );
   }
 
-  private pauseGameplay(): void {
-    this.isPausedByOverlay = true;
-    this.player.setVelocity(0, 0);
-    this.physics.world.pause();
-    this.player.anims.pause();
-  }
+  private setModalPaused(paused: boolean): void {
+    this.isPausedByOverlay = paused;
 
-  private resumeGameplay(): void {
-    this.isPausedByOverlay = false;
-    this.touchInput = { left: false, right: false, jump: false };
-    this.prevTouchJump = false;
-    this.input.keyboard?.resetKeys();
-    this.physics.world.resume();
-    this.player.anims.resume();
+    if (paused) {
+      if (this.player?.body) {
+        this.player.setVelocity(0, 0);
+      }
+      if (this.physics?.world && !this.physics.world.isPaused) {
+        this.physics.world.pause();
+      }
+      if (this.player?.anims) {
+        this.player.anims.pause();
+      }
+      this.touchInput = { left: false, right: false, jump: false };
+      this.prevTouchJump = false;
+      if (this.input?.keyboard) {
+        this.input.keyboard.resetKeys();
+        this.input.keyboard.enabled = false;
+      }
+    } else {
+      if (this.isGameOver) return;
+      this.touchInput = { left: false, right: false, jump: false };
+      this.prevTouchJump = false;
+      if (this.input?.keyboard) {
+        this.input.keyboard.enabled = true;
+        this.input.keyboard.resetKeys();
+      }
+      if (this.player?.body) {
+        (this.player.body as Phaser.Physics.Arcade.Body).allowGravity = true;
+      }
+      if (this.physics?.world?.isPaused) {
+        this.physics.world.resume();
+      }
+      if (this.player?.anims) {
+        this.player.anims.resume();
+      }
+    }
   }
 
   private registerEventBusListeners(): void {
     this.unsubscribers.push(
+      gameEvents.on("SET_MODAL_PAUSED", ({ paused }) => {
+        this.setModalPaused(paused);
+      }),
       gameEvents.on("RESUME_GAME", () => {
-        if (this.isGameOver) return;
-        this.resumeGameplay();
+        this.setModalPaused(false);
       }),
       gameEvents.on("PAUSE_GAME", () => {
-        if (this.isGameOver) return;
-        this.pauseGameplay();
+        this.setModalPaused(true);
       }),
       gameEvents.on("RESTART_LEVEL", () => {
         this.scene.restart({
           levelId: this.levelId,
           initialCollectedIds: Array.from(this.collectedItemIds),
+          initialTalkedNpcIds: Array.from(this.talkedNpcIds),
         });
       }),
       gameEvents.on("TOUCH_INPUT", (input) => {
         this.touchInput = input;
+      }),
+      gameEvents.on("TRIGGER_INTERACT", () => {
+        if (!this.isPausedByOverlay && !this.isGameOver) {
+          this.tryInteract();
+        }
+      }),
+      gameEvents.on("NPC_TALKED_UPDATED", ({ npcId }) => {
+        this.talkedNpcIds.add(npcId);
+        const entity = this.npcEntities.find((e) => e.data.id === npcId);
+        if (entity) {
+          entity.badge.setText("✓");
+          entity.badge.setColor("#E8D9B7");
+          entity.badge.setBackgroundColor("#166534");
+        }
+        this.emitHudUpdate();
       })
     );
   }
@@ -955,6 +1149,69 @@ export class GameScene extends Phaser.Scene {
   private cleanupEventBusListeners(): void {
     this.unsubscribers.forEach((unsub) => unsub());
     this.unsubscribers = [];
+  }
+
+  private tryInteract(): void {
+    if (!this.currentNearby) return;
+
+    if (this.currentNearby.type === "npc") {
+      this.setModalPaused(true);
+      gameEvents.emit("NPC_INTERACT", {
+        levelId: this.levelId,
+        npcId: this.currentNearby.id,
+      });
+      return;
+    }
+
+    if (this.currentNearby.type === "gate") {
+      if (this.collectedItemIds.size < this.levelData.artifacts.length) {
+        this.showGateLockedFeedback();
+        return;
+      }
+      this.setModalPaused(true);
+      this.goldEmitter.emitParticleAt(this.gate.x, this.gate.y - 96, 24);
+      gameEvents.emit("GATE_REACHED", { levelId: this.levelId });
+    }
+  }
+
+  private showGateLockedFeedback(): void {
+    const now = this.time.now;
+    if (now - this.lastGateHintTime < 1500) return;
+    this.lastGateHintTime = now;
+
+    const count = this.collectedItemIds.size;
+    const total = this.levelData.artifacts.length;
+
+    const toast = this.add
+      .text(
+        this.gate.x,
+        GROUND_TOP_Y - 245,
+        `Kumpulkan 3 Artefak (${count}/${total}) dahulu!`,
+        {
+          fontFamily: "Silkscreen, monospace",
+          fontSize: "10px",
+          color: "#E8D9B7",
+          backgroundColor: "#704B35",
+          padding: { x: 8, y: 4 },
+        }
+      )
+      .setOrigin(0.5)
+      .setDepth(DEPTH_PARTICLES_TEXT);
+
+    this.tweens.add({
+      targets: toast,
+      y: GROUND_TOP_Y - 275,
+      alpha: 0,
+      duration: 1400,
+      ease: "Quad.easeOut",
+      onComplete: () => toast.destroy(),
+    });
+
+    gameEvents.emit("GATE_LOCKED_HINT", {
+      levelId: this.levelId,
+      collectedCount: count,
+      totalItems: total,
+    });
   }
 
   private handleCollectItem(itemSprite: Phaser.Physics.Arcade.Sprite): void {
@@ -1002,33 +1259,16 @@ export class GameScene extends Phaser.Scene {
     itemSprite.destroy();
 
     this.collectedItemIds.add(itemId);
-    if (this.collectedItemIds.size >= this.layout.items.length) {
+    if (this.collectedItemIds.size >= this.levelData.artifacts.length) {
       this.openKnowledgeGateVisual(true);
     }
 
-    this.pauseGameplay();
+    this.setModalPaused(true);
 
     this.emitHudUpdate("Artefak sejarah ditemukan!");
     gameEvents.emit("ITEM_COLLECTED", {
       levelId: this.levelId,
       itemId,
-    });
-  }
-
-  private handleReachGate(): void {
-    if (this.gateTriggered || this.isPausedByOverlay || this.isGameOver) return;
-
-    this.gateTriggered = true;
-    this.openKnowledgeGateVisual(false);
-    this.pauseGameplay();
-    this.goldEmitter.emitParticleAt(this.gate.x, this.gate.y - 96, 24);
-
-    gameEvents.emit("GATE_REACHED", {
-      levelId: this.levelId,
-    });
-
-    this.time.delayedCall(600, () => {
-      this.gateTriggered = false;
     });
   }
 
@@ -1052,7 +1292,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.lives <= 0) {
       this.isGameOver = true;
-      this.pauseGameplay();
+      this.setModalPaused(true);
       gameEvents.emit("GAME_OVER", { levelId: this.levelId });
       return;
     }
@@ -1083,25 +1323,95 @@ export class GameScene extends Phaser.Scene {
       lives: this.lives,
       maxLives: MAX_LIVES,
       collectedItemIds: Array.from(this.collectedItemIds),
-      totalItems: this.layout.items.length,
+      totalItems: this.levelData.artifacts.length,
+      talkedNpcIds: Array.from(this.talkedNpcIds),
+      totalNpcs: this.levelData.npcs.length,
       statusMessage,
     });
   }
 
-  update(_time: number, delta: number): void {
-    if (this.keyEsc && Phaser.Input.Keyboard.JustDown(this.keyEsc)) {
-      if (!this.isGameOver) {
-        if (!this.isPausedByOverlay) {
-          this.pauseGameplay();
-        } else {
-          this.resumeGameplay();
-        }
-        gameEvents.emit("PAUSE_TOGGLED", { paused: this.isPausedByOverlay });
+  private updateNearbyInteractables(): void {
+    let nextNearby: NearbyInteractable | null = null;
+
+    // 1. Check NPCs
+    for (const entity of this.npcEntities) {
+      const distX = Math.abs(this.player.x - entity.sprite.x);
+      const distY = Math.abs(this.player.y - (entity.sprite.y - 46));
+
+      if (distX < 240) {
+        entity.sprite.setFlipX(this.player.x < entity.sprite.x);
       }
+
+      const isClose = distX <= NPC_INTERACT_RADIUS && distY <= 90;
+      entity.prompt.setVisible(isClose);
+
+      if (isClose && !nextNearby) {
+        nextNearby = {
+          type: "npc",
+          id: entity.data.id,
+          label: `Bicara: ${entity.data.name}`,
+        };
+      }
+    }
+
+    // 2. Check Knowledge Gate
+    const distGate = Math.abs(this.player.x - this.gate.x);
+    const gateUnlocked =
+      this.collectedItemIds.size >= this.levelData.artifacts.length;
+    const isNearGate = distGate <= GATE_INTERACT_RADIUS;
+
+    if (isNearGate && gateUnlocked) {
+      this.gatePrompt.setText("[E] Masuki Knowledge Gate").setVisible(true);
+      if (!nextNearby) {
+        nextNearby = {
+          type: "gate",
+          id: "knowledge-gate",
+          label: "Masuki Gerbang",
+        };
+      }
+    } else if (isNearGate && !gateUnlocked) {
+      this.gatePrompt
+        .setText(
+          `Tersegel: Artefak ${this.collectedItemIds.size}/${this.levelData.artifacts.length}`
+        )
+        .setVisible(true);
+      if (!nextNearby) {
+        nextNearby = {
+          type: "gate",
+          id: "knowledge-gate",
+          label: `Artefak ${this.collectedItemIds.size}/${this.levelData.artifacts.length}`,
+        };
+      }
+    } else {
+      this.gatePrompt.setVisible(false);
+    }
+
+    // Emit only when changed
+    const changed =
+      this.currentNearby?.id !== nextNearby?.id ||
+      this.currentNearby?.type !== nextNearby?.type ||
+      this.currentNearby?.label !== nextNearby?.label;
+
+    if (changed) {
+      this.currentNearby = nextNearby;
+      gameEvents.emit("NEARBY_INTERACTABLE", nextNearby);
+    }
+  }
+
+  update(_time: number, delta: number): void {
+    if (this.isPausedByOverlay || this.isGameOver) return;
+
+    if (this.keyEsc && Phaser.Input.Keyboard.JustDown(this.keyEsc)) {
+      this.setModalPaused(true);
+      gameEvents.emit("PAUSE_TOGGLED", { paused: true });
       return;
     }
 
-    if (this.isPausedByOverlay || this.isGameOver) return;
+    if (this.keyM && Phaser.Input.Keyboard.JustDown(this.keyM)) {
+      this.setModalPaused(true);
+      gameEvents.emit("OPEN_STUDY_BOOK", undefined);
+      return;
+    }
 
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const onGround = body.blocked.down || body.touching.down;
@@ -1110,7 +1420,11 @@ export class GameScene extends Phaser.Scene {
       this.coyoteTimerMs = 110;
       const tileIndex = Math.floor(this.player.x / TILE_SIZE);
       if (!this.isGapTile(tileIndex) && !this.isGapTile(tileIndex - 1)) {
-        this.lastSafeX = Phaser.Math.Clamp(this.player.x, 80, this.layout.gateX - 180);
+        this.lastSafeX = Phaser.Math.Clamp(
+          this.player.x,
+          80,
+          this.layout.gateX - 180
+        );
         this.lastSafeY = Math.min(this.player.y, GROUND_TOP_Y - 70);
       }
 
@@ -1163,17 +1477,27 @@ export class GameScene extends Phaser.Scene {
       this.player.play("player-idle", true);
     }
 
+    // Update NPC & Gate proximity prompts
+    this.updateNearbyInteractables();
+
+    // Interact via E or Enter
+    const interactPressed =
+      Phaser.Input.Keyboard.JustDown(this.keyE) ||
+      Phaser.Input.Keyboard.JustDown(this.keyEnter);
+    if (interactPressed && this.currentNearby) {
+      this.tryInteract();
+      return;
+    }
+
+    // Show gate direction hint once 3/3 items are collected
     const distToGate = Math.abs(this.player.x - this.gate.x);
-    if (!this.isGateOpenVisual && distToGate < 260) {
-      this.openKnowledgeGateVisual(true);
-    }
-
     if (this.gateHintBadge) {
-      const allItemsFound = this.collectedItemIds.size >= this.layout.items.length;
-      this.gateHintBadge.setVisible(allItemsFound && distToGate >= 320);
+      const allItemsFound =
+        this.collectedItemIds.size >= this.levelData.artifacts.length;
+      this.gateHintBadge.setVisible(allItemsFound && distToGate >= 280);
     }
 
-    this.bgTile.tilePositionX = this.cameras.main.scrollX * 0.28;
+    this.bgTile.tilePositionX = this.cameras.main.scrollX * 0.25;
 
     if (this.player.y > GAME_HEIGHT + 60) {
       this.loseLife("Terjatuh ke celah! Kembali ke posisi aman.");

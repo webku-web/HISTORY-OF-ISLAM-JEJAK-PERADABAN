@@ -21,7 +21,9 @@ function getAudioContext(): AudioContext | null {
       audioCtx = new Ctx();
     }
     if (audioCtx.state === "suspended") {
-      void audioCtx.resume();
+      void audioCtx.resume().catch(() => {
+        // Ignore browser autoplay policy rejection silently
+      });
     }
     return audioCtx;
   } catch {
@@ -95,6 +97,10 @@ function playTone(
 
 export function playJump(): void {
   playTone(260, 520, 0.14, "triangle", 0.08);
+}
+
+export function playStep(): void {
+  playTone(180, 140, 0.055, "triangle", 0.04);
 }
 
 export function playCollect(): void {

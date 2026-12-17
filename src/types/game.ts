@@ -1,4 +1,5 @@
 export type LevelId = 1 | 2 | 3;
+export type CurriculumLevelId = 1 | 2 | 3 | 4 | 5;
 
 export type ModerateValueKey =
   | "tasamuh"
@@ -67,8 +68,13 @@ export interface LevelProgress {
 
 export interface PlayerProgress {
   version: number;
-  levels: Record<LevelId, LevelProgress>;
+  levels: Record<number, LevelProgress>;
+  unlockedLevels: number[];
+  completedLevels: number[];
+  levelScores: Record<number, number>;
+  collectedArtifacts: string[];
+  talkedNpcs: string[];
   totalScore: number;
-  lastPlayedLevel: LevelId;
+  lastPlayedLevel: number;
   updatedAt: string;
 }

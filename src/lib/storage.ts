@@ -1,8 +1,12 @@
-import type { LevelId, LevelProgress, PlayerProgress } from "@/types/game";
+import { ALL_ARTIFACTS, ALL_LEVELS } from "@/data/curriculum";
+import type { LevelProgress, PlayerProgress } from "@/types/game";
 
 const STORAGE_KEY = "history-of-islam-jejak-peradaban-progress-v1";
-const CURRENT_VERSION = 1;
+const CURRENT_VERSION = 2;
 const DEFAULT_PASSING_SCORE = 60;
+const LEVEL_IDS = [1, 2, 3, 4, 5] as const;
+
+const VALID_ARTIFACT_IDS = new Set(ALL_ARTIFACTS.map((a) => a.id));
 
 function createInitialLevelProgress(unlocked: boolean): LevelProgress {
   return {
@@ -16,30 +20,80 @@ function createInitialLevelProgress(unlocked: boolean): LevelProgress {
   };
 }
 
+function buildDerivedFields(
+  levels: Record<number, LevelProgress>,
+  rawCollectedArtifacts: string[],
+  rawTalkedNpcs: string[]
+) {
+  const unlockedLevels: number[] = [];
+  const completedLevels: number[] = [];
+  const levelScores: Record<number, number> = {};
+  let totalScore = 0;
+
+  // Ensure sequential unlocking consistency
+  levels[1].unlocked = true;
+  for (const id of LEVEL_IDS) {
+    const lvl = levels[id];
+    if (lvl.bestQuizScore >= DEFAULT_PASSING_SCORE) {
+      lvl.quizPassed = true;
+      lvl.completed = true;
+    }
+    if (lvl.completed && id < 5) {
+      levels[id + 1].unlocked = true;
+    }
+    if (lvl.unlocked) unlockedLevels.push(id);
+    if (lvl.completed) completedLevels.push(id);
+    levelScores[id] = lvl.bestQuizScore;
+    totalScore += lvl.bestQuizScore;
+  }
+
+  // Merge collectedArtifacts from top-level and per-level lists, sanitized to ALL_ARTIFACTS
+  const artifactSet = new Set<string>();
+  rawCollectedArtifacts.forEach((id) => {
+    if (VALID_ARTIFACT_IDS.has(id)) artifactSet.add(id);
+  });
+  for (const id of LEVEL_IDS) {
+    levels[id].collectedItemIds.forEach((itemId) => {
+      if (VALID_ARTIFACT_IDS.has(itemId)) artifactSet.add(itemId);
+    });
+  }
+
+  const talkedNpcs = Array.from(new Set(rawTalkedNpcs.filter(Boolean)));
+
+  return {
+    unlockedLevels,
+    completedLevels,
+    levelScores,
+    collectedArtifacts: Array.from(artifactSet),
+    talkedNpcs,
+    totalScore,
+  };
+}
+
 export function createDefaultProgress(): PlayerProgress {
+  const levels: Record<number, LevelProgress> = {
+    1: createInitialLevelProgress(true),
+    2: createInitialLevelProgress(false),
+    3: createInitialLevelProgress(false),
+    4: createInitialLevelProgress(false),
+    5: createInitialLevelProgress(false),
+  };
+
+  const derived = buildDerivedFields(levels, [], []);
+
   return {
     version: CURRENT_VERSION,
-    levels: {
-      1: createInitialLevelProgress(true),
-      2: createInitialLevelProgress(false),
-      3: createInitialLevelProgress(false),
-    },
-    totalScore: 0,
+    levels,
+    ...derived,
     lastPlayedLevel: 1,
     updatedAt: "",
   };
 }
 
-function recalculateTotalScore(levels: Record<LevelId, LevelProgress>): number {
-  return (
-    levels[1].bestQuizScore +
-    levels[2].bestQuizScore +
-    levels[3].bestQuizScore
-  );
-}
-
 function isClient(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  return (
+    typeof window !== "undefined" && typeof window.localStorage !== "undefined"
+  );
 }
 
 export function getProgress(): PlayerProgress {
@@ -54,24 +108,56 @@ export function getProgress(): PlayerProgress {
     }
 
     const parsed = JSON.parse(raw) as Partial<PlayerProgress>;
-    if (!parsed || parsed.version !== CURRENT_VERSION || !parsed.levels) {
+    if (!parsed || typeof parsed !== "object") {
       return createDefaultProgress();
     }
 
     const defaults = createDefaultProgress();
-    const merged: PlayerProgress = {
+    const parsedLevels = parsed.levels ?? {};
+    const levels: Record<number, LevelProgress> = {};
+
+    for (const id of LEVEL_IDS) {
+      const incoming = parsedLevels[id];
+      const base = defaults.levels[id];
+      const bestScore =
+        typeof incoming?.bestQuizScore === "number"
+          ? incoming.bestQuizScore
+          : typeof parsed.levelScores?.[id] === "number"
+            ? parsed.levelScores[id]
+            : 0;
+
+      levels[id] = {
+        ...base,
+        ...incoming,
+        unlocked: id === 1 ? true : Boolean(incoming?.unlocked),
+        bestQuizScore: Math.max(0, Math.min(100, bestScore)),
+        collectedItemIds: Array.isArray(incoming?.collectedItemIds)
+          ? incoming.collectedItemIds
+          : [],
+      };
+    }
+
+    const rawCollected = Array.isArray(parsed.collectedArtifacts)
+      ? parsed.collectedArtifacts
+      : [];
+    const rawTalked = Array.isArray(parsed.talkedNpcs) ? parsed.talkedNpcs : [];
+    const derived = buildDerivedFields(levels, rawCollected, rawTalked);
+
+    const safeLastLevel =
+      typeof parsed.lastPlayedLevel === "number" &&
+      parsed.lastPlayedLevel >= 1 &&
+      parsed.lastPlayedLevel <= ALL_LEVELS.length &&
+      levels[parsed.lastPlayedLevel]?.unlocked
+        ? parsed.lastPlayedLevel
+        : derived.unlockedLevels[derived.unlockedLevels.length - 1] ?? 1;
+
+    return {
       version: CURRENT_VERSION,
-      levels: {
-        1: { ...defaults.levels[1], ...parsed.levels[1], unlocked: true },
-        2: { ...defaults.levels[2], ...parsed.levels[2] },
-        3: { ...defaults.levels[3], ...parsed.levels[3] },
-      },
-      totalScore: 0,
-      lastPlayedLevel: parsed.lastPlayedLevel ?? 1,
-      updatedAt: parsed.updatedAt ?? new Date().toISOString(),
+      levels,
+      ...derived,
+      lastPlayedLevel: safeLastLevel,
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
     };
-    merged.totalScore = recalculateTotalScore(merged.levels);
-    return merged;
   } catch {
     return createDefaultProgress();
   }
@@ -83,9 +169,16 @@ export function saveProgress(progress: PlayerProgress): void {
   }
 
   try {
+    const derived = buildDerivedFields(
+      progress.levels,
+      progress.collectedArtifacts ?? [],
+      progress.talkedNpcs ?? []
+    );
+
     const payload: PlayerProgress = {
       ...progress,
-      totalScore: recalculateTotalScore(progress.levels),
+      version: CURRENT_VERSION,
+      ...derived,
       updatedAt: new Date().toISOString(),
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -94,11 +187,11 @@ export function saveProgress(progress: PlayerProgress): void {
   }
 }
 
-export function unlockNextLevel(currentLevelId: LevelId): PlayerProgress {
+export function unlockNextLevel(currentLevelId: number): PlayerProgress {
   const progress = getProgress();
-  const nextLevelId = (currentLevelId + 1) as LevelId;
+  const nextLevelId = currentLevelId + 1;
 
-  if (nextLevelId === 2 || nextLevelId === 3) {
+  if (nextLevelId >= 2 && nextLevelId <= 5 && progress.levels[nextLevelId]) {
     progress.levels[nextLevelId] = {
       ...progress.levels[nextLevelId],
       unlocked: true,
@@ -106,58 +199,83 @@ export function unlockNextLevel(currentLevelId: LevelId): PlayerProgress {
   }
 
   saveProgress(progress);
-  return progress;
+  return getProgress();
 }
 
 export function markItemCollected(
-  levelId: LevelId,
+  levelId: number,
   itemId: string
 ): PlayerProgress {
   const progress = getProgress();
   const level = progress.levels[levelId];
+  if (!level) return progress;
+
+  let changed = false;
 
   if (!level.collectedItemIds.includes(itemId)) {
     progress.levels[levelId] = {
       ...level,
       collectedItemIds: [...level.collectedItemIds, itemId],
     };
+    changed = true;
+  }
+
+  if (
+    VALID_ARTIFACT_IDS.has(itemId) &&
+    !progress.collectedArtifacts.includes(itemId)
+  ) {
+    progress.collectedArtifacts = [...progress.collectedArtifacts, itemId];
+    changed = true;
+  }
+
+  if (changed) {
     progress.lastPlayedLevel = levelId;
     saveProgress(progress);
   }
 
-  return progress;
+  return getProgress();
+}
+
+export function markNpcTalked(npcId: string): PlayerProgress {
+  const progress = getProgress();
+  if (!progress.talkedNpcs.includes(npcId)) {
+    progress.talkedNpcs = [...progress.talkedNpcs, npcId];
+    saveProgress(progress);
+  }
+  return getProgress();
 }
 
 export function saveQuizResult(
-  levelId: LevelId,
+  levelId: number,
   score: number,
   passingScore: number = DEFAULT_PASSING_SCORE
 ): PlayerProgress {
   const progress = getProgress();
   const level = progress.levels[levelId];
-  const passed = score >= passingScore;
+  if (!level) return progress;
+
+  const clampedScore = Math.max(0, Math.min(100, score));
+  const passed = clampedScore >= passingScore;
 
   progress.levels[levelId] = {
     ...level,
-    quizScore: score,
-    bestQuizScore: Math.max(level.bestQuizScore, score),
+    quizScore: clampedScore,
+    bestQuizScore: Math.max(level.bestQuizScore, clampedScore),
     quizPassed: level.quizPassed || passed,
     completed: level.completed || passed,
     attempts: level.attempts + 1,
   };
   progress.lastPlayedLevel = levelId;
 
-  if (passed && levelId < 3) {
-    const nextLevelId = (levelId + 1) as LevelId;
-    progress.levels[nextLevelId] = {
-      ...progress.levels[nextLevelId],
+  if (passed && levelId < 5 && progress.levels[levelId + 1]) {
+    progress.levels[levelId + 1] = {
+      ...progress.levels[levelId + 1],
       unlocked: true,
     };
   }
 
-  progress.totalScore = recalculateTotalScore(progress.levels);
   saveProgress(progress);
-  return progress;
+  return getProgress();
 }
 
 export function resetProgress(): PlayerProgress {

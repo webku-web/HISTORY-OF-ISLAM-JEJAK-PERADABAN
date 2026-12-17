@@ -1,5 +1,3 @@
-import type { LevelId } from "@/types/game";
-
 export const TILE_SIZE = 64;
 export const GROUND_TOP_Y = 624; // 624..688 (ground-top), 688..752 (ground-fill)
 export const PLATFORM_WIDTH = 192;
@@ -33,13 +31,17 @@ export interface RockDef {
 }
 
 export interface ItemPlacement {
-  itemId: string;
+  /** Index into levelData.artifacts (0, 1, 2) */
+  artifactIndex: number;
   x: number;
   y: number;
 }
 
 export interface LevelLayout {
-  levelId: LevelId;
+  levelId: number;
+  /** Playable track width up to right side of Knowledge Gate */
+  playableWidth: number;
+  /** Total ground tiles (includes +512px extension past gate for wide screens) */
   totalTiles: number;
   gaps: GroundGap[];
   platforms: PlatformDef[];
@@ -49,115 +51,188 @@ export interface LevelLayout {
   gateX: number;
 }
 
-export const LEVEL_LAYOUTS: Record<LevelId, LevelLayout> = {
+export const LEVEL_LAYOUTS: Record<number, LevelLayout> = {
+  // Level 1: Baghdad Pagi (3400px playable, totalTiles 62 = 3968px)
+  // NPCs at ~28% (952px) & ~68% (2312px) — both verified on flat solid ground away from gaps & rocks
   1: {
     levelId: 1,
-    totalTiles: 64, // 4096 px (+616px past Knowledge Gate)
+    playableWidth: 3400,
+    totalTiles: 62,
     gaps: [
-      { startTile: 16, lengthTiles: 2 },
-      { startTile: 36, lengthTiles: 2 },
+      { startTile: 19, lengthTiles: 2 }, // 1216..1344
+      { startTile: 40, lengthTiles: 2 }, // 2560..2688
     ],
     platforms: [
-      { x: 520, y: 500 },
-      { x: 1088, y: 485 },
-      { x: 1580, y: 495 },
-      { x: 1860, y: 390 },
-      { x: 2368, y: 485 },
-      { x: 2820, y: 495 },
+      { x: 680, y: 500 }, // ~20% artifact 0
+      { x: 1280, y: 485 }, // bridge over gap 1
+      { x: 1760, y: 490 }, // ~52% artifact 1
+      { x: 2624, y: 485 }, // bridge over gap 2
+      { x: 2800, y: 495 }, // ~82% artifact 2
     ],
-    rocks: [{ x: 760 }, { x: 1420 }, { x: 2620 }],
-    // Level 1 (Baghdad Pagi): sparse crate & plant in safe ground spots (away from rocks & platforms)
+    rocks: [{ x: 480 }, { x: 1520 }, { x: 2040 }],
     props: [
-      { type: "plant", x: 250 },
-      { type: "crate", x: 340 },
-      { type: "plant", x: 1240 },
-      { type: "crate", x: 2080 },
-      { type: "plant", x: 3180 },
+      { type: "plant", x: 240 },
+      { type: "crate", x: 330 },
+      { type: "plant", x: 1120 },
+      { type: "crate", x: 2180 },
+      { type: "plant", x: 2980 },
       { type: "crate", x: 3310 },
     ],
     items: [
-      { itemId: "bayt-al-hikmah", x: 520, y: 428 },
-      { itemId: "manuscript", x: 1860, y: 318 },
-      { itemId: "writing-tools", x: 2820, y: 423 },
+      { artifactIndex: 0, x: 680, y: 428 },
+      { artifactIndex: 1, x: 1760, y: 418 },
+      { artifactIndex: 2, x: 2800, y: 423 },
     ],
-    gateX: 3480,
+    gateX: 3160,
   },
+
+  // Level 2: Bayt al-Hikmah & Taman Perpustakaan (3450px playable, totalTiles 63 = 4032px)
+  // NPCs at ~28% (966px) & ~68% (2346px) — both verified on flat solid ground
   2: {
     levelId: 2,
-    totalTiles: 68, // 4352 px (+612px past Knowledge Gate)
+    playableWidth: 3450,
+    totalTiles: 63,
     gaps: [
-      { startTile: 14, lengthTiles: 2 },
-      { startTile: 30, lengthTiles: 3 },
-      { startTile: 47, lengthTiles: 2 },
+      { startTile: 20, lengthTiles: 2 }, // 1280..1408
+      { startTile: 41, lengthTiles: 2 }, // 2624..2752
     ],
     platforms: [
-      { x: 480, y: 500 },
-      { x: 960, y: 490 },
-      { x: 1380, y: 485 },
-      { x: 1660, y: 380 },
-      { x: 2016, y: 485 },
-      { x: 2450, y: 495 },
-      { x: 2740, y: 390 },
-      { x: 3072, y: 485 },
+      { x: 690, y: 495 }, // ~20% artifact 0
+      { x: 1344, y: 485 }, // over gap 1
+      { x: 1580, y: 495 },
+      { x: 1800, y: 395 }, // ~52% artifact 1 (stepped from 1580)
+      { x: 2688, y: 485 }, // over gap 2
+      { x: 2840, y: 490 }, // ~82% artifact 2
     ],
-    rocks: [{ x: 680 }, { x: 1220 }, { x: 2280 }, { x: 3340 }],
-    // Level 2 (Observatorium Malam): sparse lantern & crate in safe ground spots
-    props: [
-      { type: "lantern", x: 230 },
-      { type: "crate", x: 320 },
-      { type: "lantern", x: 1520 },
-      { type: "lantern", x: 2160 },
-      { type: "lantern", x: 3560 },
-    ],
-    items: [
-      { itemId: "algebra", x: 960, y: 418 },
-      { itemId: "astrolabe", x: 1660, y: 308 },
-      { itemId: "scientific-work", x: 2740, y: 318 },
-    ],
-    gateX: 3740,
-  },
-  3: {
-    levelId: 3,
-    totalTiles: 72, // 4608 px (+618px past Knowledge Gate)
-    gaps: [
-      { startTile: 12, lengthTiles: 2 },
-      { startTile: 24, lengthTiles: 3 },
-      { startTile: 38, lengthTiles: 2 },
-      { startTile: 51, lengthTiles: 3 },
-    ],
-    platforms: [
-      { x: 460, y: 500 },
-      { x: 832, y: 485 },
-      { x: 1180, y: 480 },
-      { x: 1632, y: 485 },
-      { x: 1920, y: 380 },
-      { x: 2260, y: 490 },
-      { x: 2496, y: 485 },
-      { x: 2860, y: 490 },
-      { x: 3140, y: 380 },
-      { x: 3360, y: 485 },
-    ],
-    rocks: [
-      { x: 630 },
-      { x: 1360 },
-      { x: 2140 },
-      { x: 2740 },
-      { x: 3680 },
-    ],
-    // Level 3 (Taman Perpustakaan): sparse plant & lantern in safe ground spots
+    rocks: [{ x: 470 }, { x: 1140 }, { x: 2080 }],
     props: [
       { type: "plant", x: 230 },
       { type: "lantern", x: 320 },
-      { type: "plant", x: 1020 },
-      { type: "lantern", x: 1800 },
-      { type: "plant", x: 3540 },
-      { type: "lantern", x: 3830 },
+      { type: "plant", x: 1100 },
+      { type: "lantern", x: 2210 },
+      { type: "plant", x: 3020 },
+      { type: "lantern", x: 3360 },
     ],
     items: [
-      { itemId: "geometry", x: 832, y: 413 },
-      { itemId: "star-map", x: 1920, y: 308 },
-      { itemId: "legacy-of-knowledge", x: 3140, y: 308 },
+      { artifactIndex: 0, x: 690, y: 423 },
+      { artifactIndex: 1, x: 1800, y: 323 },
+      { artifactIndex: 2, x: 2840, y: 418 },
     ],
-    gateX: 3990,
+    gateX: 3210,
+  },
+
+  // Level 3: Observatorium Malam & Sains (3500px playable, totalTiles 64 = 4096px)
+  // NPCs at ~28% (980px) & ~68% (2380px) — both verified on flat solid ground
+  3: {
+    levelId: 3,
+    playableWidth: 3500,
+    totalTiles: 64,
+    gaps: [
+      { startTile: 19, lengthTiles: 2 }, // 1216..1344
+      { startTile: 32, lengthTiles: 2 }, // 2048..2176
+      { startTile: 41, lengthTiles: 2 }, // 2624..2752
+    ],
+    platforms: [
+      { x: 700, y: 495 }, // ~20% artifact 0
+      { x: 1280, y: 485 }, // over gap 1
+      { x: 1600, y: 495 },
+      { x: 1820, y: 395 }, // ~52% artifact 1
+      { x: 2112, y: 485 }, // over gap 2
+      { x: 2688, y: 485 }, // over gap 3
+      { x: 2870, y: 490 }, // ~82% artifact 2
+    ],
+    rocks: [{ x: 480 }, { x: 1460 }, { x: 2520 }],
+    props: [
+      { type: "lantern", x: 220 },
+      { type: "crate", x: 310 },
+      { type: "lantern", x: 1120 },
+      { type: "lantern", x: 2250 },
+      { type: "lantern", x: 3060 },
+      { type: "lantern", x: 3410 },
+    ],
+    items: [
+      { artifactIndex: 0, x: 700, y: 423 },
+      { artifactIndex: 1, x: 1820, y: 323 },
+      { artifactIndex: 2, x: 2870, y: 418 },
+    ],
+    gateX: 3260,
+  },
+
+  // Level 4: Serambi Madrasah & Ilmu Agama (3550px playable, totalTiles 65 = 4160px)
+  // NPCs at ~28% (994px) & ~68% (2414px) — both verified on flat solid ground
+  4: {
+    levelId: 4,
+    playableWidth: 3550,
+    totalTiles: 65,
+    gaps: [
+      { startTile: 20, lengthTiles: 2 }, // 1280..1408
+      { startTile: 33, lengthTiles: 2 }, // 2112..2240
+      { startTile: 42, lengthTiles: 2 }, // 2688..2816
+    ],
+    platforms: [
+      { x: 520, y: 500 },
+      { x: 710, y: 405 }, // ~20% artifact 0
+      { x: 1344, y: 485 }, // over gap 1
+      { x: 1850, y: 490 }, // ~52% artifact 1
+      { x: 2176, y: 485 }, // over gap 2
+      { x: 2752, y: 485 }, // over gap 3
+      { x: 2920, y: 490 }, // ~82% artifact 2
+    ],
+    rocks: [{ x: 410 }, { x: 1580 }, { x: 2560 }],
+    props: [
+      { type: "plant", x: 220 },
+      { type: "lantern", x: 300 },
+      { type: "crate", x: 1150 },
+      { type: "plant", x: 2300 },
+      { type: "lantern", x: 3100 },
+      { type: "plant", x: 3460 },
+    ],
+    items: [
+      { artifactIndex: 0, x: 710, y: 333 },
+      { artifactIndex: 1, x: 1850, y: 418 },
+      { artifactIndex: 2, x: 2920, y: 418 },
+    ],
+    gateX: 3300,
+  },
+
+  // Level 5: Senja Peradaban & Warisan Dunia (3600px playable, totalTiles 66 = 4224px)
+  // NPCs at ~28% (1008px) & ~68% (2448px) — both verified on flat solid ground
+  5: {
+    levelId: 5,
+    playableWidth: 3600,
+    totalTiles: 66,
+    gaps: [
+      { startTile: 19, lengthTiles: 2 }, // 1216..1344
+      { startTile: 33, lengthTiles: 3 }, // 2112..2304
+      { startTile: 43, lengthTiles: 2 }, // 2752..2880
+    ],
+    platforms: [
+      { x: 720, y: 495 }, // ~20% artifact 0
+      { x: 1280, y: 485 }, // over gap 1
+      { x: 1640, y: 495 },
+      { x: 1872, y: 395 }, // ~52% artifact 1
+      { x: 2208, y: 485 }, // over gap 2
+      { x: 2816, y: 485 }, // over gap 3
+      { x: 2952, y: 490 }, // ~82% artifact 2
+    ],
+    rocks: [{ x: 490 }, { x: 1470 }, { x: 2600 }, { x: 3140 }],
+    props: [
+      { type: "lantern", x: 230 },
+      { type: "crate", x: 320 },
+      { type: "plant", x: 1140 },
+      { type: "lantern", x: 2350 },
+      { type: "crate", x: 3060 },
+      { type: "lantern", x: 3500 },
+    ],
+    items: [
+      { artifactIndex: 0, x: 720, y: 423 },
+      { artifactIndex: 1, x: 1872, y: 323 },
+      { artifactIndex: 2, x: 2952, y: 418 },
+    ],
+    gateX: 3350,
   },
 };
+
+export function getLevelLayout(levelId: number): LevelLayout {
+  return LEVEL_LAYOUTS[levelId] ?? LEVEL_LAYOUTS[1];
+}

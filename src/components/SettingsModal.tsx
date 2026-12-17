@@ -46,8 +46,8 @@ export function SettingsModal({
       aria-modal="true"
       aria-label="Pengaturan Game"
     >
-      <div className="pixel-panel-parchment flex w-full max-w-md flex-col overflow-hidden">
-        <div className="flex items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">
+      <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden">
+        <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">
           <div className="flex items-center gap-2">
             <Settings className="h-4 w-4 text-[#D5A64A]" />
             <h2 className="font-pixel text-xs text-[#D5A64A] sm:text-sm">
@@ -64,7 +64,7 @@ export function SettingsModal({
           </button>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
           {/* SFX Toggle */}
           <div className="flex items-center justify-between border-2 border-[#704B35]/40 bg-white/60 p-4">
             <div>

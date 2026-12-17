@@ -2,18 +2,41 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { Compass, Lock, Play, RotateCcw } from "lucide-react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { BookOpen, Compass, Map, Play, RotateCcw } from "lucide-react";
+import { ArtifactDetailModal } from "@/components/ArtifactDetailModal";
+import { CurriculumQuizModal } from "@/components/CurriculumQuizModal";
+import { GameEpilogueModal } from "@/components/GameEpilogueModal";
 import { HistoricalCollection } from "@/components/HistoricalCollection";
-import { HistoricalPopup } from "@/components/HistoricalPopup";
-import { QuizModal } from "@/components/QuizModal";
-import { getItemById } from "@/data/items";
-import { getLevelById } from "@/data/levels";
+import { NpcDialogModal } from "@/components/NpcDialogModal";
+import { useIsPortraitBlocked } from "@/components/OrientationGuard";
+import { PreQuizScrollModal } from "@/components/PreQuizScrollModal";
+import { StudyBookModal } from "@/components/StudyBookModal";
+import {
+  getArtifactById,
+  getLevelCurriculum,
+  type ArtifactData,
+  type LevelCurriculumData,
+  type NpcData,
+} from "@/data/curriculum";
 import { gameEvents } from "@/game/events";
 import { isMuted, toggleMuted } from "@/lib/audio";
-import { createDefaultProgress, getProgress, markItemCollected } from "@/lib/storage";
-import type { HistoricalItem, LevelId, PlayerProgress } from "@/types/game";
+import {
+  createDefaultProgress,
+  getProgress,
+  markItemCollected,
+  markNpcTalked,
+  saveQuizResult,
+} from "@/lib/storage";
+import type { PlayerProgress } from "@/types/game";
 
 const DynamicGameCanvas = dynamic(
   () => import("@/components/GameCanvas").then((mod) => mod.GameCanvas),
@@ -31,61 +54,118 @@ const DynamicGameCanvas = dynamic(
   }
 );
 
-function parseLevelParam(raw: string | null): LevelId {
-  if (raw === "level-2" || raw === "2") return 2;
-  if (raw === "level-3" || raw === "3") return 3;
+function parseLevelParam(raw: string | null): number {
+  if (!raw) return 1;
+  const cleaned = raw.replace(/^level-/i, "");
+  const num = Number.parseInt(cleaned, 10);
+  if (Number.isInteger(num) && num >= 1 && num <= 5) {
+    return num;
+  }
   return 1;
 }
 
+type StudyBookReturnTarget = "gameplay" | "intro" | "prequiz" | "quiz";
+
 function GamePageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const levelId = useMemo(
     () => parseLevelParam(searchParams.get("level")),
     [searchParams]
   );
 
+  const levelData = useMemo(() => getLevelCurriculum(levelId), [levelId]);
+
   const [progress, setProgress] = useState<PlayerProgress>(createDefaultProgress);
-  const [hasStarted, setHasStarted] = useState(false);
-  const [activeItem, setActiveItem] = useState<HistoricalItem | null>(null);
-  const [isGateOpen, setIsGateOpen] = useState(false);
-  const [quizInstanceKey, setQuizInstanceKey] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isCollectionOpen, setIsCollectionOpen] = useState(false);
-  const [isGameOver, setIsGameOver] = useState(false);
   const [muted, setMutedState] = useState(false);
 
-  const levelConfig = getLevelById(levelId);
-  const initialCollectedIds = useMemo(
-    () => progress.levels[levelId].collectedItemIds,
-    [progress, levelId]
-  );
+  // Modals state
+  const [showIntro, setShowIntro] = useState(true);
+  const [activeArtifact, setActiveArtifact] = useState<ArtifactData | null>(null);
+  const [activeNpc, setActiveNpc] = useState<NpcData | null>(null);
+  const [showPreQuizScroll, setShowPreQuizScroll] = useState(false);
+  const [showQuiz, setShowQuiz] = useState(false);
+  const [quizKey, setQuizKey] = useState(0);
+  const [showEpilogue, setShowEpilogue] = useState(false);
+  const [showPause, setShowPause] = useState(false);
+  const [showCollection, setShowCollection] = useState(false);
+  const [isGameOver, setIsGameOver] = useState(false);
+  const wasNextLockedBeforePassRef = useRef<boolean>(false);
 
+  // StudyBookModal state with return-target preservation
+  const [studyBookOpen, setStudyBookOpen] = useState(false);
+  const [studyBookLevel, setStudyBookLevel] =
+    useState<LevelCurriculumData>(levelData);
+  const [studyBookTabId, setStudyBookTabId] = useState<string | undefined>(
+    "overview"
+  );
+  const [studyBookReturn, setStudyBookReturn] =
+    useState<StudyBookReturnTarget>("gameplay");
+
+  // Reset per-level state cleanly when navigating between levels
   useEffect(() => {
     setProgress(getProgress());
     setMutedState(isMuted());
-    setHasStarted(false);
-    setActiveItem(null);
-    setIsGateOpen(false);
-    setIsPaused(false);
-    setIsCollectionOpen(false);
+    setShowIntro(true);
+    setActiveArtifact(null);
+    setActiveNpc(null);
+    setShowPreQuizScroll(false);
+    setShowQuiz(false);
+    setShowEpilogue(false);
+    setShowPause(false);
+    setShowCollection(false);
     setIsGameOver(false);
+    setStudyBookOpen(false);
+    setStudyBookLevel(getLevelCurriculum(levelId));
+    wasNextLockedBeforePassRef.current = false;
   }, [levelId]);
 
+  const isPortraitBlocked = useIsPortraitBlocked();
+
+  // Unified modal-open flag: freezes Phaser physics & disables Phaser keyboard completely
+  const isAnyModalOpen =
+    isPortraitBlocked ||
+    showIntro ||
+    studyBookOpen ||
+    activeArtifact !== null ||
+    activeNpc !== null ||
+    showPreQuizScroll ||
+    showQuiz ||
+    showEpilogue ||
+    showPause ||
+    showCollection ||
+    isGameOver;
+
+  // Listen to Phaser events
   useEffect(() => {
-    const unsubItem = gameEvents.on("ITEM_COLLECTED", ({ levelId: lvl, itemId }) => {
-      const updated = markItemCollected(lvl, itemId);
-      setProgress(updated);
-      const found = getItemById(itemId) ?? null;
-      setActiveItem(found);
+    const unsubItem = gameEvents.on(
+      "ITEM_COLLECTED",
+      ({ levelId: lvl, itemId }) => {
+        const updated = markItemCollected(lvl, itemId);
+        setProgress(updated);
+        const found = getArtifactById(itemId) ?? null;
+        setActiveArtifact(found);
+      }
+    );
+
+    const unsubNpc = gameEvents.on("NPC_INTERACT", ({ npcId }) => {
+      const found = levelData.npcs.find((n) => n.id === npcId) ?? null;
+      setActiveNpc(found);
     });
 
     const unsubGate = gameEvents.on("GATE_REACHED", () => {
-      setQuizInstanceKey((prev) => prev + 1);
-      setIsGateOpen(true);
+      setShowPreQuizScroll(true);
     });
 
     const unsubPause = gameEvents.on("PAUSE_TOGGLED", ({ paused }) => {
-      setIsPaused(paused);
+      setShowPause(paused);
+    });
+
+    const unsubStudyBook = gameEvents.on("OPEN_STUDY_BOOK", () => {
+      setStudyBookLevel(levelData);
+      setStudyBookTabId("overview");
+      setStudyBookReturn("gameplay");
+      setStudyBookOpen(true);
     });
 
     const unsubGameOver = gameEvents.on("GAME_OVER", () => {
@@ -94,204 +174,320 @@ function GamePageContent() {
 
     return () => {
       unsubItem();
+      unsubNpc();
       unsubGate();
       unsubPause();
+      unsubStudyBook();
       unsubGameOver();
     };
-  }, []);
+  }, [levelData]);
 
-  const handleCloseItemPopup = useCallback(() => {
-    setActiveItem(null);
-    gameEvents.emit("RESUME_GAME", undefined);
-  }, []);
+  // Collected artifacts & talked NPCs for current level
+  const levelCollectedIds = useMemo(() => {
+    const ids = new Set(levelData.artifacts.map((a) => a.id));
+    return progress.collectedArtifacts.filter((id) => ids.has(id));
+  }, [progress.collectedArtifacts, levelData.artifacts]);
 
-  const handleOpenPause = useCallback(() => {
-    setIsPaused(true);
-    gameEvents.emit("PAUSE_GAME", undefined);
-  }, []);
-
-  const handleResumeFromPause = useCallback(() => {
-    setIsPaused(false);
-    gameEvents.emit("RESUME_GAME", undefined);
-  }, []);
-
-  const handleOpenCollection = useCallback(() => {
-    setIsCollectionOpen(true);
-    gameEvents.emit("PAUSE_GAME", undefined);
-  }, []);
-
-  const handleCloseCollection = useCallback(() => {
-    setIsCollectionOpen(false);
-    if (!isGateOpen && !activeItem && !isPaused && !isGameOver) {
-      gameEvents.emit("RESUME_GAME", undefined);
-    }
-  }, [isGateOpen, activeItem, isPaused, isGameOver]);
-
-  const handleRestartLevel = useCallback(() => {
-    setIsGameOver(false);
-    setIsPaused(false);
-    setIsGateOpen(false);
-    gameEvents.emit("RESTART_LEVEL", undefined);
-  }, []);
+  const levelTalkedNpcIds = useMemo(() => {
+    const ids = new Set(levelData.npcs.map((n) => n.id));
+    return progress.talkedNpcs.filter((id) => ids.has(id));
+  }, [progress.talkedNpcs, levelData.npcs]);
 
   const handleToggleMute = useCallback(() => {
     setMutedState(toggleMuted());
   }, []);
+
+  const handleRestartLevel = useCallback(() => {
+    setIsGameOver(false);
+    setShowPause(false);
+    setShowPreQuizScroll(false);
+    setShowQuiz(false);
+    gameEvents.emit("RESTART_LEVEL", undefined);
+  }, []);
+
+  const handleNpcComplete = useCallback((npcId: string) => {
+    const updated = markNpcTalked(npcId);
+    setProgress(updated);
+    gameEvents.emit("NPC_TALKED_UPDATED", { npcId });
+    setActiveNpc(null);
+  }, []);
+
+  const handleOpenStudyBook = useCallback(
+    (
+      returnTarget: StudyBookReturnTarget,
+      tabId: string = "overview",
+      customLevel?: LevelCurriculumData
+    ) => {
+      setStudyBookLevel(customLevel ?? levelData);
+      setStudyBookTabId(tabId);
+      setStudyBookReturn(returnTarget);
+      if (returnTarget === "intro") setShowIntro(false);
+      if (returnTarget === "prequiz") setShowPreQuizScroll(false);
+      // Note: when returnTarget === "quiz", we keep showQuiz === true underneath so quiz state is preserved!
+      setStudyBookOpen(true);
+    },
+    [levelData]
+  );
+
+  const handleCloseStudyBook = useCallback(() => {
+    setStudyBookOpen(false);
+    if (studyBookReturn === "intro") {
+      setShowIntro(true);
+    } else if (studyBookReturn === "prequiz") {
+      setShowPreQuizScroll(true);
+    }
+    // If returnTarget === "quiz", CurriculumQuizModal is still mounted right underneath!
+  }, [studyBookReturn]);
+
+  const handleStartQuizFromScroll = useCallback(() => {
+    setShowPreQuizScroll(false);
+    setQuizKey((prev) => prev + 1);
+    setShowQuiz(true);
+  }, []);
+
+  const handleQuizComplete = useCallback(
+    (score: number) => {
+      const before = getProgress();
+      wasNextLockedBeforePassRef.current =
+        levelId < 5 ? !before.levels[levelId + 1]?.unlocked : false;
+      const updated = saveQuizResult(levelId, score, 60);
+      setProgress(updated);
+    },
+    [levelId]
+  );
+
+  const handleQuizNextLevel = useCallback(() => {
+    setShowQuiz(false);
+    if (levelId < 5) {
+      const unlockedFlag = wasNextLockedBeforePassRef.current ? "1" : "0";
+      router.push(
+        `/map?from=${levelId}&to=${levelId + 1}&unlocked=${unlockedFlag}`
+      );
+    } else {
+      setShowEpilogue(true);
+    }
+  }, [levelId, router]);
 
   return (
     <main className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#081915]">
       <DynamicGameCanvas
         key={levelId}
         levelId={levelId}
-        initialCollectedIds={initialCollectedIds}
-        isStarted={hasStarted}
+        initialCollectedIds={levelCollectedIds}
+        initialTalkedNpcIds={levelTalkedNpcIds}
+        isAnyModalOpen={isAnyModalOpen}
         muted={muted}
         onToggleMute={handleToggleMute}
-        onOpenCollection={handleOpenCollection}
-        onOpenPause={handleOpenPause}
+        onOpenStudyBook={() => handleOpenStudyBook("gameplay", "overview")}
+        onOpenPause={() => setShowPause(true)}
       />
 
-      {/* 16-bit Level Intro Modal */}
-      {!hasStarted && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4">
-          <div className="pixel-panel-parchment w-full max-w-lg p-6">
-            <div className="flex items-center justify-between border-b-2 border-[#704B35]/30 pb-3">
-              <div className="flex items-center gap-2 font-pixel text-xs text-[#704B35]">
+      {/* 1. Level Intro Modal */}
+      {showIntro && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-3 sm:p-5">
+          <div className="pixel-panel-parchment flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden">
+            <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">
+              <div className="flex items-center gap-2 font-pixel text-xs text-[#D5A64A]">
                 <Compass className="h-4 w-4" />
-                LEVEL {levelId}
+                BAB {levelData.id} &bull; {levelData.shortLabel.toUpperCase()}
               </div>
-              <span className="border-2 border-[#081915] bg-[#123B32] px-2.5 py-0.5 font-pixel text-[10px] text-[#D5A64A]">
-                {levelConfig?.era}
+              <span className="border-2 border-[#081915] bg-[#0B231E] px-2.5 py-0.5 font-pixel text-[9px] text-[#E8D9B7]">
+                {levelData.era}
               </span>
             </div>
 
-            <h1 className="mt-3 text-2xl font-extrabold text-[#123B32]">
-              {levelConfig?.title}
-            </h1>
-            <p className="mt-1 text-sm font-bold text-[#704B35]">
-              {levelConfig?.subtitle}
-            </p>
-            <p className="mt-3 text-sm leading-relaxed text-[#2B1D12]">
-              {levelConfig?.description}
-            </p>
+            <div className="flex-1 space-y-4 overflow-y-auto bg-[#F6EFE0] p-5 text-[#2B1D12]">
+              <div>
+                <h1 className="text-xl font-extrabold text-[#123B32] sm:text-2xl">
+                  {levelData.title}
+                </h1>
+                <p className="mt-1 text-sm font-bold text-[#704B35]">
+                  {levelData.subtitle}
+                </p>
+              </div>
 
-            <div className="mt-4 border-2 border-[#704B35]/40 bg-white/55 p-3 text-xs">
-              <p className="font-pixel text-[10px] text-[#123B32]">
-                MISI PENJELAJAHAN:
+              <p className="text-sm leading-relaxed sm:text-base">
+                {levelData.introText}
               </p>
-              <ul className="mt-2 list-disc space-y-1 pl-4 text-[#2B1D12]">
-                <li>Kumpulkan 3 artefak sejarah di sepanjang lintasan.</li>
-                <li>Hindari batu &amp; celah jurang (3 kesempatan nyawa).</li>
-                <li>
-                  Capai <strong>Knowledge Gate</strong> di ujung lintasan untuk
-                  menjawab 5 soal kuis.
-                </li>
-              </ul>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setHasStarted(true)}
-              className="pixel-btn pixel-btn-gold mt-5 w-full gap-2 px-5 py-3 font-pixel text-xs"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              MULAI LEVEL {levelId}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Historical Artifact Popup */}
-      <HistoricalPopup item={activeItem} onClose={handleCloseItemPopup} />
-
-      {/* Knowledge Gate Quiz Modal */}
-      <QuizModal
-        key={`${levelId}-${quizInstanceKey}`}
-        isOpen={isGateOpen}
-        levelId={levelId}
-        onProgressUpdated={setProgress}
-        onOpenCollection={() => setIsCollectionOpen(true)}
-      />
-
-      {/* 16-bit Pause Modal (includes Quick Level Switcher & Main Menu) */}
-      {isPaused && !activeItem && !isGateOpen && !isGameOver && !isCollectionOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="pixel-panel-parchment w-full max-w-sm p-6 text-center">
-            <p className="font-pixel text-[10px] text-[#704B35]">GAME DIJEDA</p>
-            <h2 className="mt-2 text-xl font-extrabold text-[#123B32]">
-              Istirahat Sejenak
-            </h2>
-
-            {/* Quick Level Switcher */}
-            <div className="mt-4 border-2 border-[#704B35]/35 bg-white/50 p-3">
-              <p className="font-pixel text-[9px] text-[#704B35]">
-                PINDAH CEPAT LEVEL
-              </p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {([1, 2, 3] as LevelId[]).map((id) => {
-                  const unlocked = progress.levels[id].unlocked;
-                  if (!unlocked) {
-                    return (
-                      <span
-                        key={id}
-                        title={`Lulus Level ${id - 1} untuk membuka`}
-                        className="inline-flex items-center justify-center gap-1 border-2 border-[#704B35]/30 bg-black/15 px-2 py-2 font-pixel text-[9px] text-[#704B35]/60"
-                      >
-                        <Lock className="h-2.5 w-2.5" />
-                        LVL {id}
-                      </span>
-                    );
-                  }
-                  return (
-                    <Link
-                      key={id}
-                      href={`/game?level=level-${id}`}
-                      onClick={() => setIsPaused(false)}
-                      className={`pixel-btn px-2 py-2 font-pixel text-[9px] ${
-                        id === levelId ? "pixel-btn-gold" : "pixel-btn-navy"
-                      }`}
-                    >
-                      LVL {id}
-                    </Link>
-                  );
-                })}
+              <div className="border-2 border-[#704B35]/35 bg-white/80 p-3.5">
+                <p className="font-pixel text-[9px] text-[#123B32]">
+                  TUJUAN PEMBELAJARAN BAB {levelData.id}:
+                </p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed sm:text-sm">
+                  {levelData.learningObjectives.slice(0, 4).map((obj) => (
+                    <li key={obj}>{obj}</li>
+                  ))}
+                </ul>
               </div>
             </div>
 
-            <div className="mt-4 flex flex-col gap-3">
+            <div className="flex shrink-0 flex-col gap-2.5 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-5 py-3.5 sm:flex-row">
               <button
                 type="button"
-                onClick={handleResumeFromPause}
-                className="pixel-btn pixel-btn-gold w-full px-4 py-2.5 font-pixel text-xs"
+                onClick={() => handleOpenStudyBook("intro", "overview")}
+                className="pixel-btn pixel-btn-emerald flex-1 gap-2 px-4 py-2.5 font-pixel text-[10px]"
               >
-                LANJUTKAN
+                <BookOpen className="h-4 w-4 text-[#D5A64A]" />
+                BACA KITAB MATERI
               </button>
               <button
                 type="button"
-                onClick={handleRestartLevel}
-                className="pixel-btn pixel-btn-emerald w-full px-4 py-2.5 font-pixel text-[11px]"
+                onClick={() => setShowIntro(false)}
+                className="pixel-btn pixel-btn-gold flex-1 gap-2 px-4 py-2.5 font-pixel text-[10px]"
               >
-                ULANGI POSISI LEVEL
+                <Play className="h-4 w-4 fill-current" />
+                MULAI MENJELAJAH
               </button>
-              <Link
-                href="/"
-                className="pixel-btn pixel-btn-brown w-full px-4 py-2.5 font-pixel text-[11px]"
-              >
-                KEMBALI KE MENU UTAMA
-              </Link>
             </div>
           </div>
         </div>
       )}
 
-      {/* Historical Collection Modal */}
-      <HistoricalCollection
-        isOpen={isCollectionOpen}
-        progress={progress}
-        onClose={handleCloseCollection}
+      {/* 2. Artifact Detail Modal */}
+      <ArtifactDetailModal
+        artifact={activeArtifact}
+        actionLabel="SIMPAN KE KOLEKSI & LANJUTKAN"
+        onClose={() => setActiveArtifact(null)}
       />
 
-      {/* 16-bit Game Over Modal */}
+      {/* 3. NPC Dialog Modal */}
+      <NpcDialogModal
+        isOpen={activeNpc !== null}
+        npc={activeNpc}
+        onComplete={handleNpcComplete}
+        onClose={() => setActiveNpc(null)}
+      />
+
+      {/* 4. Pre-Quiz Scroll Modal */}
+      <PreQuizScrollModal
+        isOpen={showPreQuizScroll}
+        levelData={levelData}
+        collectedCount={levelCollectedIds.length}
+        onOpenStudyBook={() => handleOpenStudyBook("prequiz", "overview")}
+        onStartQuiz={handleStartQuizFromScroll}
+        onClose={() => setShowPreQuizScroll(false)}
+      />
+
+      {/* 5. Curriculum Diagnostic Quiz Modal */}
+      <CurriculumQuizModal
+        key={`${levelId}-${quizKey}`}
+        isOpen={showQuiz}
+        levelData={levelData}
+        onComplete={handleQuizComplete}
+        onOpenStudyBookAt={(subId) => handleOpenStudyBook("quiz", subId)}
+        onClose={() => setShowQuiz(false)}
+        onNextLevel={handleQuizNextLevel}
+      />
+
+      {/* 6. Study Book Modal (renders above Quiz when opened from diagnostic review) */}
+      {studyBookOpen && (
+        <div className="fixed inset-0 z-[60]">
+          <StudyBookModal
+            isOpen={true}
+            levelData={studyBookLevel}
+            initialTabId={studyBookTabId}
+            onClose={handleCloseStudyBook}
+            actionButton={
+              studyBookReturn === "intro"
+                ? {
+                    label: "MULAI MENJELAJAH",
+                    onClick: () => {
+                      setStudyBookOpen(false);
+                      setShowIntro(false);
+                    },
+                  }
+                : studyBookReturn === "prequiz"
+                  ? {
+                      label: "KEMBALI KE GULUNGAN",
+                      onClick: handleCloseStudyBook,
+                    }
+                  : studyBookReturn === "quiz"
+                    ? {
+                        label: "KEMBALI KE HASIL KUIS",
+                        onClick: handleCloseStudyBook,
+                      }
+                    : {
+                        label: "LANJUT BERMAIN",
+                        onClick: handleCloseStudyBook,
+                      }
+            }
+          />
+        </div>
+      )}
+
+      {/* 7. Game Epilogue Modal (After Level 5) */}
+      <GameEpilogueModal
+        isOpen={showEpilogue}
+        totalScore={progress.totalScore}
+        totalArtifacts={progress.collectedArtifacts.length}
+        onBackToMenu={() => router.push("/")}
+        onBackToMap={() => router.push("/map?current=5")}
+        onOpenCollection={() => {
+          setShowEpilogue(false);
+          setShowCollection(true);
+        }}
+      />
+
+      {/* 8. Pause Modal */}
+      {showPause &&
+        !activeArtifact &&
+        !activeNpc &&
+        !showPreQuizScroll &&
+        !showQuiz &&
+        !isGameOver &&
+        !studyBookOpen &&
+        !showCollection && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+            <div className="pixel-panel-parchment w-full max-w-sm p-6 text-center">
+              <p className="font-pixel text-[10px] text-[#704B35]">
+                GAME DIJEDA &bull; BAB {levelData.id}
+              </p>
+              <h2 className="mt-2 text-xl font-extrabold text-[#123B32]">
+                Istirahat Sejenak
+              </h2>
+
+              <div className="mt-5 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowPause(false)}
+                  className="pixel-btn pixel-btn-gold w-full px-4 py-2.5 font-pixel text-xs"
+                >
+                  LANJUTKAN
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRestartLevel}
+                  className="pixel-btn pixel-btn-emerald w-full px-4 py-2.5 font-pixel text-[11px]"
+                >
+                  ULANGI LEVEL
+                </button>
+                <Link
+                  href={`/map?current=${levelId}`}
+                  className="pixel-btn pixel-btn-navy w-full gap-1.5 px-4 py-2.5 font-pixel text-[11px]"
+                >
+                  <Map className="h-3.5 w-3.5 text-[#D5A64A]" />
+                  PETA DUNIA / PILIH BAB
+                </Link>
+                <Link
+                  href="/"
+                  className="pixel-btn pixel-btn-brown w-full px-4 py-2.5 font-pixel text-[11px]"
+                >
+                  KEMBALI KE MENU UTAMA
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
+      {/* 9. Historical Collection from Epilogue */}
+      <HistoricalCollection
+        isOpen={showCollection}
+        progress={progress}
+        onClose={() => setShowCollection(false)}
+      />
+
+      {/* 11. Game Over Modal */}
       {isGameOver && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
           <div className="pixel-panel-parchment w-full max-w-sm p-6 text-center">
@@ -300,7 +496,8 @@ function GamePageContent() {
               Jangan Menyerah!
             </h2>
             <p className="mt-2 text-sm text-[#2B1D12]">
-              Artefak yang sudah kamu kumpulkan di level ini tetap tersimpan.
+              Artefak dan dialog cendekiawan yang sudah kamu capai di level ini
+              tetap tersimpan.
             </p>
             <button
               type="button"

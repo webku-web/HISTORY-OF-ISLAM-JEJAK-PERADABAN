@@ -1,0 +1,432 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Compass,
+  Scale,
+  X,
+} from "lucide-react";
+import { ALL_LEVELS, type LevelCurriculumData } from "@/data/curriculum";
+
+interface StudyBookModalProps {
+  isOpen: boolean;
+  levelData: LevelCurriculumData;
+  initialTabId?: string;
+  onClose: () => void;
+  actionButton?: {
+    label: string;
+    onClick: () => void;
+  };
+  allowChapterSwitch?: boolean;
+  completedLevels?: number[];
+  onSelectChapter?: (levelData: LevelCurriculumData) => void;
+}
+
+export function StudyBookModal({
+  isOpen,
+  levelData,
+  initialTabId,
+  onClose,
+  actionButton,
+  allowChapterSwitch = false,
+  completedLevels = [],
+  onSelectChapter,
+}: StudyBookModalProps) {
+  const tabs = useMemo(
+    () => [
+      { id: "overview", label: "Pengantar" },
+      ...levelData.subChapters.map((sub) => ({
+        id: sub.id,
+        label: sub.tabLabel,
+      })),
+      { id: "wasathiyah", label: "Wasathiyah" },
+    ],
+    [levelData]
+  );
+
+  const [activeTabId, setActiveTabId] = useState<string>("overview");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialTabId && tabs.some((t) => t.id === initialTabId)) {
+      setActiveTabId(initialTabId);
+    } else {
+      setActiveTabId("overview");
+    }
+  }, [isOpen, initialTabId, tabs]);
+
+  if (!isOpen) return null;
+
+  const activeIndex = Math.max(
+    0,
+    tabs.findIndex((t) => t.id === activeTabId)
+  );
+  const currentSubChapter = levelData.subChapters.find(
+    (sub) => sub.id === activeTabId
+  );
+
+  const handlePrev = () => {
+    if (activeIndex > 0) {
+      setActiveTabId(tabs[activeIndex - 1].id);
+    }
+  };
+
+  const handleNext = () => {
+    if (activeIndex + 1 < tabs.length) {
+      setActiveTabId(tabs[activeIndex + 1].id);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Kitab Materi Bab ${levelData.id}`}
+    >
+      <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden">
+        {/* Sticky Header */}
+        <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-4 py-3 text-[#E8D9B7] sm:px-6">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 font-pixel text-[10px] text-[#D5A64A]">
+                <BookOpen className="h-3.5 w-3.5" />
+                KITAB MATERI &bull; BAB {levelData.id}
+              </span>
+              <span className="border border-[#D5A64A]/50 bg-[#0B231E] px-2 py-0.5 font-pixel text-[9px] text-[#E8D9B7]">
+                {levelData.era}
+              </span>
+            </div>
+            <h2 className="mt-1 truncate text-base font-extrabold text-white sm:text-lg">
+              {levelData.title}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup Kitab Materi"
+            className="pixel-btn pixel-btn-brown ml-3 shrink-0 p-2"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Optional 5-Chapter Library Switcher */}
+        {allowChapterSwitch && onSelectChapter && (
+          <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b-2 border-[#4a2f1d] bg-[#0B231E] px-4 py-2 sm:px-6">
+            <span className="mr-1 shrink-0 font-pixel text-[9px] text-[#E8D9B7]/75">
+              PILIH BAB:
+            </span>
+            {ALL_LEVELS.map((lvl) => {
+              const isCurrent = lvl.id === levelData.id;
+              const isCompleted = completedLevels.includes(lvl.id);
+              return (
+                <button
+                  key={lvl.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectChapter(lvl);
+                    setActiveTabId("overview");
+                  }}
+                  className={`pixel-btn shrink-0 gap-1 px-2.5 py-1 font-pixel text-[9px] ${
+                    isCurrent ? "pixel-btn-gold" : "pixel-btn-navy"
+                  }`}
+                >
+                  <span>BAB {lvl.id}</span>
+                  {isCompleted && (
+                    <Check
+                      className={`h-3 w-3 ${
+                        isCurrent ? "text-[#123B32]" : "text-emerald-300"
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Sticky 5-Tab Bar */}
+        <div className="flex shrink-0 gap-1.5 overflow-x-auto border-b-2 border-[#704B35]/35 bg-[#DFCFA8] px-4 py-2 sm:px-6">
+          {tabs.map((tab) => {
+            const isActive = tab.id === activeTabId;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTabId(tab.id)}
+                className={`pixel-btn shrink-0 px-3 py-1.5 font-pixel text-[9px] sm:text-[10px] ${
+                  isActive ? "pixel-btn-gold" : "pixel-btn-emerald"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Scrollable Book Content */}
+        <div className="flex-1 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6">
+          {activeTabId === "overview" && (
+            <div className="space-y-5">
+              {/* Intro Narrative */}
+              <section className="border-2 border-[#704B35]/40 bg-[#E8D9B7]/65 p-4">
+                <div className="flex items-center gap-2 font-pixel text-[10px] text-[#123B32]">
+                  <Compass className="h-4 w-4 text-[#704B35]" />
+                  PENGANTAR BAB {levelData.id}
+                </div>
+                <p className="mt-2 text-sm leading-relaxed sm:text-base">
+                  {levelData.introText}
+                </p>
+              </section>
+
+              {/* Learning Direction & Objectives */}
+              <section className="border-2 border-[#704B35]/35 bg-white/80 p-4">
+                <p className="font-pixel text-[10px] text-[#704B35]">
+                  ARAH CAPAIAN PEMBELAJARAN
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#2B1D12]">
+                  {levelData.learningDirection}
+                </p>
+
+                <p className="mt-4 font-pixel text-[10px] text-[#123B32]">
+                  TUJUAN PEMBELAJARAN
+                </p>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
+                  {levelData.learningObjectives.map((obj) => (
+                    <li key={obj}>{obj}</li>
+                  ))}
+                </ul>
+              </section>
+
+              {/* Vertical Timeline */}
+              <section className="border-2 border-[#704B35]/35 bg-white/80 p-4">
+                <div className="flex items-center gap-2 font-pixel text-[10px] text-[#123B32]">
+                  <Clock className="h-4 w-4 text-[#704B35]" />
+                  PETA KRONOLOGI SEJARAH
+                </div>
+
+                <div className="mt-3 space-y-3 border-l-3 border-[#D5A64A] pl-4">
+                  {levelData.timeline.map((item) => (
+                    <div
+                      key={`${item.period}-${item.event.slice(0, 16)}`}
+                      className="relative border-2 border-[#704B35]/25 bg-[#F6EFE0] p-3"
+                    >
+                      <span className="absolute top-3.5 -left-[23px] h-3 w-3 border-2 border-[#081915] bg-[#D5A64A]" />
+                      <p className="font-pixel text-[10px] text-[#704B35]">
+                        {item.period}
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed font-medium text-[#123B32]">
+                        {item.event}
+                      </p>
+                      {item.meaning && (
+                        <p className="mt-1 text-xs leading-relaxed text-[#2B1D12]/80 sm:text-sm">
+                          {item.meaning}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {levelData.timelineNote && (
+                  <p className="mt-3 border-l-4 border-[#704B35] bg-[#E8D9B7]/70 px-3 py-2 text-xs italic leading-relaxed text-[#2B1D12]/90">
+                    Catatan Sejarah: {levelData.timelineNote}
+                  </p>
+                )}
+              </section>
+            </div>
+          )}
+
+          {currentSubChapter && (
+            <article className="space-y-4">
+              <div className="border-b-2 border-[#704B35]/30 pb-2.5">
+                <p className="font-pixel text-[10px] text-[#704B35]">
+                  {currentSubChapter.tabLabel.toUpperCase()}
+                </p>
+                <h3 className="mt-1 text-xl font-extrabold text-[#123B32] sm:text-2xl">
+                  {currentSubChapter.title}
+                </h3>
+              </div>
+
+              <div className="space-y-3.5">
+                {currentSubChapter.paragraphs.map((para, idx) => (
+                  <p
+                    key={idx}
+                    className="text-sm leading-relaxed text-[#2B1D12] sm:text-base"
+                  >
+                    {para}
+                  </p>
+                ))}
+              </div>
+
+              {currentSubChapter.highlights && (
+                <div className="border-2 border-[#704B35]/40 bg-[#E8D9B7]/70 p-4">
+                  <p className="font-pixel text-[10px] text-[#123B32]">
+                    {currentSubChapter.highlights.title.toUpperCase()}
+                  </p>
+                  <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
+                    {currentSubChapter.highlights.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {currentSubChapter.table && (
+                <div className="overflow-x-auto border-2 border-[#704B35]/50 bg-white/85">
+                  <table className="w-full min-w-[460px] border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="bg-[#123B32] text-[#D5A64A]">
+                        {currentSubChapter.table.headers.map((header) => (
+                          <th
+                            key={header}
+                            className="border-b-2 border-[#081915] px-3.5 py-2.5 font-pixel text-[10px]"
+                          >
+                            {header}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {currentSubChapter.table.rows.map((row, rowIdx) => (
+                        <tr
+                          key={rowIdx}
+                          className={
+                            rowIdx % 2 === 0 ? "bg-[#F6EFE0]" : "bg-[#E8D9B7]/55"
+                          }
+                        >
+                          {row.map((cell, cellIdx) => (
+                            <td
+                              key={cellIdx}
+                              className={`border-b border-[#704B35]/25 px-3.5 py-2.5 align-top leading-relaxed ${
+                                cellIdx === 0
+                                  ? "font-bold text-[#123B32]"
+                                  : "text-[#2B1D12]"
+                              }`}
+                            >
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {currentSubChapter.keyTakeaway && (
+                <div className="border-3 border-[#081915] border-l-[6px] border-l-[#D5A64A] bg-[#123B32] p-4 text-[#E8D9B7]">
+                  <p className="font-pixel text-[10px] text-[#D5A64A]">
+                    INTISARI SUB-BAB
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed sm:text-base">
+                    {currentSubChapter.keyTakeaway}
+                  </p>
+                </div>
+              )}
+            </article>
+          )}
+
+          {activeTabId === "wasathiyah" && (
+            <div className="space-y-4">
+              <div className="border-b-2 border-[#704B35]/30 pb-2.5">
+                <div className="flex items-center gap-2 font-pixel text-[10px] text-[#704B35]">
+                  <Scale className="h-4 w-4" />
+                  NILAI ISLAM MODERAT (WASATHIYAH)
+                </div>
+                <h3 className="mt-1 text-xl font-extrabold text-[#123B32]">
+                  Ibrah &amp; Penerapan bagi Pelajar Madrasah
+                </h3>
+              </div>
+
+              <div className="space-y-3.5">
+                {levelData.wasathiyahValues.map((val) => (
+                  <div
+                    key={val.term}
+                    className="border-2 border-[#704B35]/40 bg-white/85 p-4"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="border-2 border-[#081915] bg-[#123B32] px-2.5 py-0.5 font-pixel text-[10px] text-[#D5A64A]">
+                        {val.term}
+                      </span>
+                      <h4 className="text-base font-extrabold text-[#123B32]">
+                        {val.title}
+                      </h4>
+                    </div>
+                    <p className="mt-2 text-sm leading-relaxed sm:text-base">
+                      {val.description}
+                    </p>
+                    <div className="mt-3 border-t border-[#704B35]/20 pt-2.5">
+                      <p className="font-pixel text-[9px] text-[#704B35]">
+                        CONTOH PENERAPAN PELAJAR:
+                      </p>
+                      <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+                        {val.studentApplication.map((app) => (
+                          <li key={app}>{app}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <blockquote className="border-3 border-[#081915] border-l-[6px] border-l-[#D5A64A] bg-[#123B32] p-4 text-sm italic leading-relaxed text-[#E8D9B7] sm:text-base">
+                &ldquo;{levelData.wasathiyahClosingQuote}&rdquo;
+              </blockquote>
+            </div>
+          )}
+        </div>
+
+        {/* Sticky Footer Navigation */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={activeIndex === 0}
+              onClick={handlePrev}
+              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px]"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              SEBELUMNYA
+            </button>
+            <button
+              type="button"
+              disabled={activeIndex + 1 >= tabs.length}
+              onClick={handleNext}
+              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px]"
+            >
+              BERIKUTNYA
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {actionButton ? (
+              <button
+                type="button"
+                onClick={actionButton.onClick}
+                className="pixel-btn pixel-btn-gold px-4 py-2 font-pixel text-[10px]"
+              >
+                {actionButton.label}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="pixel-btn pixel-btn-gold px-4 py-2 font-pixel text-[10px]"
+              >
+                TUTUP KITAB
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

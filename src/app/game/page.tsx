@@ -79,6 +79,11 @@ function GamePageContent() {
   const [progress, setProgress] = useState<PlayerProgress>(createDefaultProgress);
   const [muted, setMutedState] = useState(false);
 
+  // Scene loading screen state (eliminates blank green screen while Phaser loads assets)
+  const [isSceneReady, setIsSceneReady] = useState(false);
+  const [showLoadingCurtain, setShowLoadingCurtain] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(0);
+
   // Modals state
   const [showIntro, setShowIntro] = useState(true);
   const [activeArtifact, setActiveArtifact] = useState<ArtifactData | null>(null);
@@ -106,6 +111,9 @@ function GamePageContent() {
   useEffect(() => {
     setProgress(getProgress());
     setMutedState(isMuted());
+    setIsSceneReady(false);
+    setShowLoadingCurtain(true);
+    setLoadProgress(0);
     setShowIntro(true);
     setActiveArtifact(null);
     setActiveNpc(null);
@@ -124,6 +132,7 @@ function GamePageContent() {
 
   // Unified modal-open flag: freezes Phaser physics & disables Phaser keyboard completely
   const isAnyModalOpen =
+    !isSceneReady ||
     isPortraitBlocked ||
     showIntro ||
     studyBookOpen ||
@@ -138,6 +147,21 @@ function GamePageContent() {
 
   // Listen to Phaser events
   useEffect(() => {
+    let curtainTimer: number | null = null;
+
+    const unsubLoadProgress = gameEvents.on("LOAD_PROGRESS", ({ percent }) => {
+      setLoadProgress((prev) => Math.max(prev, percent));
+    });
+
+    const unsubSceneReady = gameEvents.on("SCENE_READY", () => {
+      setLoadProgress(100);
+      setIsSceneReady(true);
+      if (curtainTimer !== null) window.clearTimeout(curtainTimer);
+      curtainTimer = window.setTimeout(() => {
+        setShowLoadingCurtain(false);
+      }, 260);
+    });
+
     const unsubItem = gameEvents.on(
       "ITEM_COLLECTED",
       ({ levelId: lvl, itemId }) => {
@@ -173,6 +197,9 @@ function GamePageContent() {
     });
 
     return () => {
+      if (curtainTimer !== null) window.clearTimeout(curtainTimer);
+      unsubLoadProgress();
+      unsubSceneReady();
       unsubItem();
       unsubNpc();
       unsubGate();
@@ -282,8 +309,51 @@ function GamePageContent() {
         onOpenPause={() => setShowPause(true)}
       />
 
+      {/* 0. 16-bit Real-Progress Loading Curtain (covers canvas & HUD until first frame renders) */}
+      {showLoadingCurtain && (
+        <div
+          className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0B211C] p-4 transition-opacity duration-250 ${
+            isSceneReady ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+          role="status"
+          aria-live="polite"
+          aria-label={`Memuat Bab ${levelData.id}`}
+        >
+          <div className="pointer-events-none fixed inset-3 border-2 border-[#D5A64A]/65 shadow-[inset_0_0_0_3px_rgba(8,25,21,0.85),inset_0_0_0_5px_rgba(213,166,74,0.3)]" />
+
+          <div className="pixel-panel-parchment relative z-10 w-full max-w-lg p-5 text-center sm:p-6">
+            <div className="inline-flex items-center gap-2 border-2 border-[#081915] bg-[#123B32] px-3 py-1 font-pixel text-[9px] text-[#F2CA68] sm:text-[10px]">
+              <Compass className="h-3.5 w-3.5" />
+              <span>
+                BAB {levelData.id} &bull; {levelData.era.split("(")[0].trim()}
+              </span>
+            </div>
+
+            <h1 className="mt-2.5 text-base font-extrabold leading-snug text-[#123B32] sm:text-xl">
+              {levelData.title}
+            </h1>
+
+            <p className="mt-3 font-pixel text-[10px] tracking-wide text-[#704B35] sm:text-xs">
+              MEMUAT DUNIA SEJARAH... {loadProgress}%
+            </p>
+
+            {/* 16-bit Golden Pixel Progress Bar */}
+            <div className="mt-2 h-4 w-full border-2 border-[#081915] bg-[#123B32] p-0.5 shadow-[inset_0_2px_0_rgba(0,0,0,0.45)]">
+              <div
+                className="h-full bg-gradient-to-r from-[#C8932F] via-[#E6B84C] to-[#F7DC88] transition-all duration-150"
+                style={{ width: `${Math.max(4, loadProgress)}%` }}
+              />
+            </div>
+
+            <blockquote className="mt-4 border-l-4 border-[#D5A64A] bg-[#123B32] px-3.5 py-2.5 text-left text-xs italic leading-relaxed text-[#E8D9B7] sm:text-sm">
+              &ldquo;{levelData.wasathiyahClosingQuote}&rdquo;
+            </blockquote>
+          </div>
+        </div>
+      )}
+
       {/* 1. Level Intro Modal */}
-      {showIntro && (
+      {showIntro && isSceneReady && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-3 sm:p-5">
           <div className="pixel-panel-parchment flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden">
             <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">

@@ -91,6 +91,7 @@ export function GameCanvas({
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
   const [gateToast, setGateToast] = useState<string | null>(null);
   const [showTouchControls, setShowTouchControls] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [showHint, setShowHint] = useState(true);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -98,6 +99,7 @@ export function GameCanvas({
   useEffect(() => {
     if (typeof window !== "undefined" && window.matchMedia) {
       if (window.matchMedia("(pointer: coarse)").matches) {
+        setIsTouchDevice(true);
         setShowTouchControls(true);
       }
     }
@@ -353,8 +355,8 @@ export function GameCanvas({
       {/* Full-Viewport Phaser Mount Container */}
       <div ref={containerRef} className="h-full w-full [&>canvas]:block" />
 
-      {/* Subtle Bottom Control Hint */}
-      {!isAnyModalOpen && (
+      {/* Subtle Bottom Control Hint (Hidden on Touch Devices or when Virtual Controls are Active) */}
+      {!isAnyModalOpen && !showTouchControls && !isTouchDevice && (
         <div
           className={`pointer-events-none absolute bottom-2.5 left-1/2 z-10 hidden -translate-x-1/2 border border-[#D5A64A]/30 bg-[#081915]/75 px-3 py-1 font-pixel text-[9px] text-[#E8D9B7]/85 transition-opacity duration-700 sm:block ${
             showHint ? "opacity-85" : "opacity-0"

@@ -159,6 +159,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
+    gameEvents.emit("LOAD_PROGRESS", { percent: 10 });
+    this.load.on("progress", (value: number) => {
+      const percent = Math.min(95, Math.max(10, Math.round(value * 95)));
+      gameEvents.emit("LOAD_PROGRESS", { percent });
+    });
+
     const loadImgSafe = (key: string, path: string) => {
       if (!this.textures.exists(key)) {
         this.load.image(key, path);
@@ -270,10 +276,13 @@ export class GameScene extends Phaser.Scene {
       `Bab ${this.levelId}: Kumpulkan 3 artefak & temui 2 cendekiawan!`
     );
 
-    // Sync initial pause state from registry & notify React that scene is ready
+    // Sync initial pause state from registry & notify React after first visual frame renders
     const initialPaused = Boolean(this.game.registry.get("isPaused"));
     this.setModalPaused(initialPaused);
-    gameEvents.emit("SCENE_READY", undefined);
+    gameEvents.emit("LOAD_PROGRESS", { percent: 100 });
+    this.time.delayedCall(60, () => {
+      gameEvents.emit("SCENE_READY", undefined);
+    });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off("resize", this.handleResize, this);

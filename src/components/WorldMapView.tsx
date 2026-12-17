@@ -32,6 +32,7 @@ import {
   subscribeFullscreen,
   toggleFullscreen,
 } from "@/utils/fullscreen";
+import { preloadLevelAssets } from "@/utils/assetPreloader";
 
 interface MapNode {
   id: number;
@@ -421,6 +422,31 @@ export function WorldMapView() {
       return subscribeFullscreen(setIsFullscreen);
     }
   }, []);
+
+  // Non-blocking background preloader for Phaser chunk + selected level assets
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const win = window as Window & {
+      requestIdleCallback?: (
+        cb: () => void,
+        opts?: { timeout: number }
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === "function") {
+      const idleId = win.requestIdleCallback(
+        () => preloadLevelAssets(selectedLevelId),
+        { timeout: 1000 }
+      );
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+
+    const timer = window.setTimeout(() => {
+      preloadLevelAssets(selectedLevelId);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [selectedLevelId]);
 
   useEffect(() => {
     return () => {

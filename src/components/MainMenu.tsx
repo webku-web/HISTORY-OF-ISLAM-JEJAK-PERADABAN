@@ -247,7 +247,7 @@ export function MainMenu() {
 
       {/* 4a. Animated Idle Character Standing on Left Stone Platform */}
       <div
-        className="pointer-events-none fixed bottom-[9%] left-[3%] z-10 hidden sm:bottom-[11%] sm:left-[5%] sm:block"
+        className="pointer-events-none fixed bottom-[13%] left-[3%] z-10 hidden sm:bottom-[15%] sm:left-[5%] sm:block"
         aria-hidden="true"
       >
         <div

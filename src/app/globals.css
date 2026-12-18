@@ -266,3 +266,18 @@ body {
 .animate-phone-rotate {
   animation: phone-rotate-landscape 2.6s ease-in-out infinite;
 }
+
+@keyframes portrait-swap {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-portrait-swap {
+  animation: portrait-swap 150ms ease-out;
+}

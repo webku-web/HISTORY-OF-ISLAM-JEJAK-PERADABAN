@@ -20,6 +20,46 @@ interface NpcDialogModalProps {
 
 type DialogPhase = "dialogue" | "reflection" | "closing";
 
+/**
+ * Renders ONLY frame 0 (idle) head-to-upper-torso of /assets/characters/player-sheet.png
+ * (1792x256, 7 columns x 1 row, frame size 256x256) facing right toward the dialogue box.
+ */
+function PlayerPortrait() {
+  return (
+    <div
+      role="img"
+      aria-label="Potret Karakter Petualang"
+      className="pixelated h-full w-full"
+      style={{
+        backgroundImage: "url('/assets/characters/player-sheet.png')",
+        backgroundRepeat: "no-repeat",
+        backgroundSize: "1600% 228.5714%",
+        backgroundPosition: "4.2857% 20.8333%",
+      }}
+    />
+  );
+}
+
+/**
+ * Renders head-to-upper-torso crop of an NPC 256x256 pixel sprite
+ * so it matches the framing scale of PlayerPortrait.
+ */
+function NpcPortrait({ src, alt }: { src: string; alt: string }) {
+  return (
+    <div
+      role="img"
+      aria-label={alt}
+      className="pixelated h-full w-full"
+      style={{
+        backgroundImage: `url('${src}')`,
+        backgroundRepeat: "no-repeat",
+        backgroundSize: "177.7778% 177.7778%",
+        backgroundPosition: "50% 12.5%",
+      }}
+    />
+  );
+}
+
 export function NpcDialogModal({
   isOpen,
   npc,
@@ -70,7 +110,7 @@ export function NpcDialogModal({
   if (!isOpen || !npc) return null;
 
   const currentTurn = npc.dialogues[turnIndex];
-  const isPlayerSpeaking =
+  const isCurrentLinePlayer =
     phase === "dialogue" && currentTurn?.speaker === "player";
 
   const handleNext = () => {
@@ -118,26 +158,34 @@ export function NpcDialogModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-3 sm:p-6 [@media(max-height:500px)]:items-center [@media(max-height:500px)]:p-2"
       role="dialog"
       aria-modal="true"
       aria-label={`Dialog dengan ${npc.name}`}
     >
       <div className="pixel-panel flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden">
         {/* Header Bar */}
-        <div className="flex shrink-0 items-center justify-between border-b-2 border-[#D5A64A]/40 bg-[#0B231E] px-4 py-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center justify-between border-b-2 border-[#D5A64A]/40 bg-[#0B231E] px-4 py-2.5 [@media(max-height:500px)]:py-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="font-pixel text-[10px] text-[#D5A64A]">
-              {isPlayerSpeaking ? "PENGELANA (KAMU)" : npc.name.toUpperCase()}
+              {isCurrentLinePlayer ? "PETUALANG" : npc.name.toUpperCase()}
             </span>
-            <span className="text-xs text-[#E8D9B7]/75">&bull; {npc.role}</span>
+            {isCurrentLinePlayer ? (
+              <span className="border border-[#D5A64A]/60 bg-[#1B5E4B] px-1.5 py-0.5 font-pixel text-[8px] text-[#F2CA68]">
+                KAMU
+              </span>
+            ) : (
+              <span className="truncate text-xs text-[#E8D9B7]/80">
+                &bull; {npc.role}
+              </span>
+            )}
             <span className="hidden items-center gap-1 text-[11px] text-[#D5A64A]/85 sm:inline-flex">
               <MapPin className="h-3 w-3" />
               {npc.location}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {phase === "dialogue" && (
               <span className="border border-[#D5A64A]/50 bg-[#123B32] px-2 py-0.5 font-pixel text-[9px] text-[#D5A64A]">
                 {turnIndex + 1} / {npc.dialogues.length}
@@ -155,59 +203,68 @@ export function NpcDialogModal({
         </div>
 
         {/* Body */}
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto bg-[#F6EFE0] p-4 text-[#2B1D12] sm:flex-row sm:p-5">
-          {/* Portrait */}
-          <div className="flex shrink-0 items-center gap-3 sm:flex-col">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-4 text-[#2B1D12] sm:flex-row sm:p-5 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:p-3">
+          {/* Dynamic Speaker Portrait (Switches between Player and NPC) */}
+          <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-center sm:gap-1.5 [@media(max-height:500px)]:flex-col [@media(max-height:500px)]:gap-1">
             <div
-              className={`flex h-20 w-20 items-center justify-center border-3 p-1.5 transition sm:h-24 sm:w-24 ${
-                isPlayerSpeaking
-                  ? "border-[#704B35] bg-[#27364C]/90 opacity-75"
-                  : "border-[#081915] bg-[#123B32] shadow-[inset_0_0_0_2px_#D5A64A]"
+              key={isCurrentLinePlayer ? "player" : npc.id}
+              className={`animate-portrait-swap flex h-20 w-20 items-center justify-center overflow-hidden border-3 p-1 transition-colors sm:h-24 sm:w-24 [@media(max-height:500px)]:h-16 [@media(max-height:500px)]:w-16 ${
+                isCurrentLinePlayer
+                  ? "border-[#1B5E4B] bg-[#0F3329] shadow-[inset_0_0_0_2px_#D5A64A,0_3px_0_#081915]"
+                  : "border-[#704B35] bg-[#123B32] shadow-[inset_0_0_0_2px_#D5A64A,0_3px_0_#4A2F1D]"
               }`}
             >
-              <img
-                src={npc.spritePath}
-                alt={npc.name}
-                className="pixelated h-full w-full object-contain"
-              />
+              {isCurrentLinePlayer ? (
+                <PlayerPortrait />
+              ) : (
+                <NpcPortrait src={npc.spritePath} alt={npc.name} />
+              )}
             </div>
-            <div className="sm:hidden">
-              <p className="font-pixel text-[10px] text-[#123B32]">{npc.name}</p>
-              <p className="text-xs text-[#704B35]">{npc.location}</p>
+
+            {/* Compact speaker badge under portrait */}
+            <div className="sm:text-center [@media(max-height:500px)]:text-center">
+              <p className="font-pixel text-[9px] text-[#123B32]">
+                {isCurrentLinePlayer ? "PETUALANG" : npc.name}
+              </p>
+              <p className="text-[11px] text-[#704B35] sm:max-w-[104px] sm:truncate [@media(max-height:500px)]:hidden">
+                {isCurrentLinePlayer ? "Penjelajah (Kamu)" : npc.role}
+              </p>
             </div>
           </div>
 
           {/* Dialogue / Reflection / Closing Area */}
-          <div className="flex-1 space-y-3">
+          <div className="min-w-0 flex-1 space-y-3">
             {phase === "dialogue" && currentTurn && (
               <div
-                className={`border-2 p-4 ${
-                  isPlayerSpeaking
-                    ? "border-[#27364C] bg-[#27364C]/10"
+                className={`border-2 p-4 [@media(max-height:500px)]:p-3 ${
+                  isCurrentLinePlayer
+                    ? "border-[#1B5E4B] bg-[#1B5E4B]/10"
                     : "border-[#704B35]/35 bg-[#E8D9B7]/65"
                 }`}
               >
                 <p className="font-pixel text-[9px] text-[#704B35]">
-                  {isPlayerSpeaking ? "KAMU BERTANYA:" : `${npc.name}:`}
+                  {isCurrentLinePlayer
+                    ? "PETUALANG (KAMU):"
+                    : `${npc.name.toUpperCase()}:`}
                 </p>
-                <p className="mt-1.5 text-sm leading-relaxed sm:text-base">
+                <p className="mt-1.5 text-sm leading-relaxed sm:text-base [@media(max-height:500px)]:text-xs [@media(max-height:500px)]:leading-relaxed">
                   {currentTurn.text}
                 </p>
               </div>
             )}
 
             {phase === "reflection" && npc.reflection && (
-              <div className="space-y-3">
-                <div className="border-2 border-[#123B32] bg-[#123B32] p-3.5 text-[#E8D9B7]">
+              <div className="space-y-3 [@media(max-height:500px)]:space-y-2">
+                <div className="border-2 border-[#123B32] bg-[#123B32] p-3.5 text-[#E8D9B7] [@media(max-height:500px)]:p-2.5">
                   <p className="font-pixel text-[9px] text-[#D5A64A]">
                     PERTANYAAN REFLEKSI
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed sm:text-base">
+                  <p className="mt-1 text-sm leading-relaxed sm:text-base [@media(max-height:500px)]:text-xs">
                     {npc.reflection.question}
                   </p>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2 [@media(max-height:500px)]:space-y-1.5">
                   {npc.reflection.choices.map((choice) => {
                     const isPicked = selectedChoice?.id === choice.id;
                     return (
@@ -215,11 +272,11 @@ export function NpcDialogModal({
                         key={choice.id}
                         type="button"
                         onClick={() => setSelectedChoice(choice)}
-                        className={`pixel-btn w-full justify-start gap-2.5 px-3.5 py-2.5 text-left text-sm ${
+                        className={`pixel-btn w-full justify-start gap-2.5 px-3.5 py-2.5 text-left text-sm [@media(max-height:500px)]:py-2 [@media(max-height:500px)]:text-xs ${
                           isPicked
                             ? choice.isRecommended
-                              ? "border-[#081915] border-b-[#14532d] bg-emerald-200 text-emerald-950 font-bold"
-                              : "border-[#081915] border-b-[#92400e] bg-amber-100 text-amber-950 font-bold"
+                              ? "border-[#081915] border-b-[#14532d] bg-emerald-200 font-bold text-emerald-950"
+                              : "border-[#081915] border-b-[#92400e] bg-amber-100 font-bold text-amber-950"
                             : "pixel-btn-parchment bg-white/85 text-[#2B1D12]"
                         }`}
                       >
@@ -234,7 +291,7 @@ export function NpcDialogModal({
 
                 {selectedChoice && (
                   <div
-                    className={`border-2 border-l-[6px] p-3.5 text-sm leading-relaxed ${
+                    className={`border-2 border-l-[6px] p-3.5 text-sm leading-relaxed [@media(max-height:500px)]:p-2.5 [@media(max-height:500px)]:text-xs ${
                       selectedChoice.isRecommended
                         ? "border-emerald-800 bg-emerald-950/10 text-[#123B32]"
                         : "border-amber-700 bg-amber-950/10 text-[#2B1D12]"
@@ -264,11 +321,11 @@ export function NpcDialogModal({
             )}
 
             {phase === "closing" && (
-              <div className="border-3 border-[#081915] border-l-[6px] border-l-[#D5A64A] bg-[#123B32] p-4 text-[#E8D9B7]">
+              <div className="border-3 border-[#081915] border-l-[6px] border-l-[#D5A64A] bg-[#123B32] p-4 text-[#E8D9B7] [@media(max-height:500px)]:p-3">
                 <p className="font-pixel text-[9px] text-[#D5A64A]">
                   PESAN PENUTUP {npc.name.toUpperCase()}
                 </p>
-                <p className="mt-2 text-sm italic leading-relaxed sm:text-base">
+                <p className="mt-2 text-sm italic leading-relaxed sm:text-base [@media(max-height:500px)]:text-xs">
                   &ldquo;{npc.closingMessage}&rdquo;
                 </p>
               </div>
@@ -277,7 +334,7 @@ export function NpcDialogModal({
         </div>
 
         {/* Footer Controls */}
-        <div className="flex shrink-0 items-center justify-between border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-4 py-2.5">
+        <div className="flex shrink-0 items-center justify-between border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-4 py-2.5 [@media(max-height:500px)]:py-1.5">
           <button
             type="button"
             disabled={phase === "dialogue" && turnIndex === 0}

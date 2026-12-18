@@ -71,6 +71,18 @@ export interface ArtifactData {
   references: string[];
 }
 
+export interface ArchiveDocument {
+  artifactId: string;
+  levelId: number;
+  imagePath: string;
+  title: string;
+  periodLabel: string;
+  caption: string;
+  accuracyNote?: string;
+  sourceCredit: string;
+  license: string;
+}
+
 export interface QuizQuestionData {
   id: string;
   type: "multiple-choice" | "true-false" | "case-study";

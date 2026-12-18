@@ -68,21 +68,19 @@ interface NpcEntity {
   prompt: Phaser.GameObjects.Text;
 }
 
-interface MovingPlatformEntity {
+interface KineticPlatformEntity {
   sprite: Phaser.Physics.Arcade.Sprite;
-  minX: number;
-  maxX: number;
-  speed: number;
-  dir: 1 | -1;
-}
-
-interface VerticalLiftEntity {
-  sprite: Phaser.Physics.Arcade.Sprite;
-  ropeGraphics: Phaser.GameObjects.Graphics;
-  minY: number;
-  maxY: number;
-  speed: number;
-  dir: 1 | -1;
+  body: Phaser.Physics.Arcade.Body;
+  startX: number;
+  startY: number;
+  rangeX: number;
+  rangeY: number;
+  angularSpeed: number;
+  phase: number;
+  dx: number;
+  dy: number;
+  ropeGraphics?: Phaser.GameObjects.Graphics;
+  ropeTopY?: number;
 }
 
 interface CrumblingPlatformEntity {
@@ -126,8 +124,8 @@ export class GameScene extends Phaser.Scene {
   private gateHintBadge?: Phaser.GameObjects.Text;
 
   private npcEntities: NpcEntity[] = [];
-  private movingPlatformEntities: MovingPlatformEntity[] = [];
-  private verticalLiftEntities: VerticalLiftEntity[] = [];
+  private kineticPlatforms: KineticPlatformEntity[] = [];
+  private ridingPlatform: KineticPlatformEntity | null = null;
   private crumblingEntities: CrumblingPlatformEntity[] = [];
   private switchBridgeEntities: SwitchBridgeEntity[] = [];
   private checkpointEntities: CheckpointEntity[] = [];
@@ -201,8 +199,8 @@ export class GameScene extends Phaser.Scene {
     this.visitedItemIdsThisRun = new Set();
     this.talkedNpcIds = new Set(savedTalked);
     this.npcEntities = [];
-    this.movingPlatformEntities = [];
-    this.verticalLiftEntities = [];
+    this.kineticPlatforms = [];
+    this.ridingPlatform = null;
     this.crumblingEntities = [];
     this.switchBridgeEntities = [];
     this.checkpointEntities = [];
@@ -778,9 +776,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private buildMovingPlatforms(): void {
-    this.movingPlatformEntities = [];
     this.layout.movingPlatforms.forEach((def) => {
       const w = def.width ?? 152;
+      const startX = (def.minX + def.maxX) / 2;
+      const rangeX = Math.max(1, (def.maxX - def.minX) / 2);
+      const angularSpeed = def.speed / rangeX;
+      const clampedOffset = Phaser.Math.Clamp((def.x - startX) / rangeX, -1, 1);
+      const basePhase = Math.asin(clampedOffset);
+      const initialPhase = def.startDir === -1 ? Math.PI - basePhase : basePhase;
+
       const sprite = this.physics.add
         .sprite(def.x, def.y, "platform")
         .setDisplaySize(w, 40)
@@ -790,25 +794,42 @@ export class GameScene extends Phaser.Scene {
       const body = sprite.body as Phaser.Physics.Arcade.Body;
       body.setAllowGravity(false);
       body.setImmovable(true);
+      body.setVelocity(0, 0);
       body.moves = false;
+      // One-way top collision so player can jump through from underneath cleanly
+      body.checkCollision.up = true;
+      body.checkCollision.down = false;
+      body.checkCollision.left = false;
+      body.checkCollision.right = false;
 
-      this.movingPlatformEntities.push({
+      this.kineticPlatforms.push({
         sprite,
-        minX: def.minX,
-        maxX: def.maxX,
-        speed: def.speed,
-        dir: def.startDir ?? 1,
+        body,
+        startX,
+        startY: def.y,
+        rangeX,
+        rangeY: 0,
+        angularSpeed,
+        phase: initialPhase,
+        dx: 0,
+        dy: 0,
       });
     });
   }
 
   private buildVerticalLifts(): void {
-    this.verticalLiftEntities = [];
     this.layout.verticalLifts.forEach((def) => {
       const w = def.width ?? 144;
-      const startY = def.startY ?? def.maxY;
+      const startY = (def.minY + def.maxY) / 2;
+      const rangeY = Math.max(1, (def.maxY - def.minY) / 2);
+      const angularSpeed = def.speed / rangeY;
+      const initialY = def.startY ?? def.maxY;
+      const clampedOffset = Phaser.Math.Clamp((initialY - startY) / rangeY, -1, 1);
+      // Start heading upward from initialY
+      const initialPhase = Math.PI - Math.asin(clampedOffset);
 
       const ropeGraphics = this.add.graphics().setDepth(DEPTH_PROPS_SUPPORTS);
+      const ropeTopY = def.minY - 60;
 
       // Decorative pulley top anchor
       this.add
@@ -817,7 +838,7 @@ export class GameScene extends Phaser.Scene {
         .setDepth(DEPTH_PROPS_SUPPORTS);
 
       const sprite = this.physics.add
-        .sprite(def.x, startY, "platform")
+        .sprite(def.x, initialY, "platform")
         .setDisplaySize(w, 40)
         .setTint(0xe8d9b7)
         .setDepth(DEPTH_GROUND);
@@ -825,26 +846,39 @@ export class GameScene extends Phaser.Scene {
       const body = sprite.body as Phaser.Physics.Arcade.Body;
       body.setAllowGravity(false);
       body.setImmovable(true);
+      body.setVelocity(0, 0);
       body.moves = false;
+      // One-way top collision so player never gets pinched under or beside lift
+      body.checkCollision.up = true;
+      body.checkCollision.down = false;
+      body.checkCollision.left = false;
+      body.checkCollision.right = false;
 
-      const entity: VerticalLiftEntity = {
+      const entity: KineticPlatformEntity = {
         sprite,
+        body,
+        startX: def.x,
+        startY,
+        rangeX: 0,
+        rangeY,
+        angularSpeed,
+        phase: initialPhase,
+        dx: 0,
+        dy: 0,
         ropeGraphics,
-        minY: def.minY,
-        maxY: def.maxY,
-        speed: def.speed,
-        dir: -1,
+        ropeTopY,
       };
       this.drawLiftRope(entity);
-      this.verticalLiftEntities.push(entity);
+      this.kineticPlatforms.push(entity);
     });
   }
 
-  private drawLiftRope(lift: VerticalLiftEntity): void {
+  private drawLiftRope(lift: KineticPlatformEntity): void {
+    if (!lift.ropeGraphics || lift.ropeTopY === undefined) return;
     lift.ropeGraphics.clear();
     lift.ropeGraphics.lineStyle(3, 0x704b35, 0.85);
     lift.ropeGraphics.beginPath();
-    lift.ropeGraphics.moveTo(lift.sprite.x, lift.minY - 60);
+    lift.ropeGraphics.moveTo(lift.sprite.x, lift.ropeTopY);
     lift.ropeGraphics.lineTo(lift.sprite.x, lift.sprite.y - 18);
     lift.ropeGraphics.strokePath();
   }
@@ -1322,12 +1356,26 @@ export class GameScene extends Phaser.Scene {
   private setupCollisions(): void {
     this.physics.add.collider(this.player, this.groundGroup);
 
-    this.movingPlatformEntities.forEach((mp) => {
-      this.physics.add.collider(this.player, mp.sprite);
-    });
-
-    this.verticalLiftEntities.forEach((lift) => {
-      this.physics.add.collider(this.player, lift.sprite);
+    this.kineticPlatforms.forEach((plat) => {
+      this.physics.add.collider(
+        this.player,
+        plat.sprite,
+        () => {
+          const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+          if (
+            pBody.velocity.y >= 0 &&
+            pBody.bottom <= plat.body.top + 18 &&
+            pBody.right > plat.body.left + 3 &&
+            pBody.left < plat.body.right - 3
+          ) {
+            this.ridingPlatform = plat;
+            pBody.allowGravity = false;
+            pBody.setVelocityY(0);
+          }
+        },
+        undefined,
+        this
+      );
     });
 
     this.crumblingEntities.forEach((crumble) => {
@@ -1396,7 +1444,8 @@ export class GameScene extends Phaser.Scene {
         this.input.keyboard.resetKeys();
       }
       if (this.player?.body) {
-        (this.player.body as Phaser.Physics.Arcade.Body).allowGravity = true;
+        (this.player.body as Phaser.Physics.Arcade.Body).allowGravity =
+          this.ridingPlatform === null;
       }
       if (this.physics?.world?.isPaused) {
         this.physics.world.resume();
@@ -1602,6 +1651,10 @@ export class GameScene extends Phaser.Scene {
 
   private respawnAtSafePosition(): void {
     this.isInvulnerable = true;
+    this.ridingPlatform = null;
+    if (this.player?.body) {
+      (this.player.body as Phaser.Physics.Arcade.Body).allowGravity = true;
+    }
     this.player.setPosition(this.respawnX, this.respawnY);
     this.player.setVelocity(0, 0);
 
@@ -1620,82 +1673,70 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private updateMovingPlatforms(dtSec: number): void {
-    const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+  private updateKineticPlatforms(dtSec: number): void {
+    for (const plat of this.kineticPlatforms) {
+      const prevX = plat.sprite.x;
+      const prevY = plat.sprite.y;
 
-    for (const mp of this.movingPlatformEntities) {
-      const mBody = mp.sprite.body as Phaser.Physics.Arcade.Body;
-      const standingOn =
-        pBody.velocity.y >= -10 &&
-        Math.abs(pBody.bottom - mBody.top) <= 10 &&
-        pBody.right > mBody.left + 2 &&
-        pBody.left < mBody.right - 2;
+      plat.phase += dtSec * plat.angularSpeed;
+      const nextX = plat.startX + Math.sin(plat.phase) * plat.rangeX;
+      const nextY = plat.startY + Math.sin(plat.phase) * plat.rangeY;
 
-      const prevX = mp.sprite.x;
-      let nextX = prevX + mp.dir * mp.speed * dtSec;
-      if (nextX >= mp.maxX) {
-        nextX = mp.maxX;
-        mp.dir = -1;
-      } else if (nextX <= mp.minX) {
-        nextX = mp.minX;
-        mp.dir = 1;
-      }
+      plat.dx = nextX - prevX;
+      plat.dy = nextY - prevY;
 
-      const deltaX = nextX - prevX;
-      mp.sprite.x = nextX;
-      mBody.position.x = nextX - mBody.halfWidth;
-      mBody.prev.x = mBody.position.x;
-      mBody.updateCenter();
+      plat.sprite.setPosition(nextX, nextY);
+      plat.body.position.set(
+        nextX - plat.body.halfWidth,
+        nextY - plat.body.halfHeight
+      );
+      plat.body.prev.copy(plat.body.position);
+      plat.body.updateCenter();
+      plat.body.setVelocity(0, 0);
 
-      if (standingOn && deltaX !== 0) {
-        this.player.x = Phaser.Math.Clamp(
-          this.player.x + deltaX,
-          20,
-          this.layout.worldWidth - 20
-        );
-        pBody.position.x = this.player.x - pBody.halfWidth;
-        pBody.updateCenter();
+      if (plat.ropeGraphics) {
+        this.drawLiftRope(plat);
       }
     }
-  }
 
-  private updateVerticalLifts(dtSec: number): void {
+    // Apply sticky platform lock if player is currently riding a platform
+    const plat = this.ridingPlatform;
+    if (!plat) return;
+
     const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+    const walkedOff =
+      pBody.right <= plat.body.left + 2 || pBody.left >= plat.body.right - 2;
+    const jumpedAway = pBody.velocity.y < -10;
 
-    for (const lift of this.verticalLiftEntities) {
-      const lBody = lift.sprite.body as Phaser.Physics.Arcade.Body;
-      const standingOn =
-        pBody.velocity.y >= -10 &&
-        Math.abs(pBody.bottom - lBody.top) <= 12 &&
-        pBody.right > lBody.left + 2 &&
-        pBody.left < lBody.right - 2;
-
-      const prevY = lift.sprite.y;
-      let nextY = prevY + lift.dir * lift.speed * dtSec;
-      if (nextY <= lift.minY) {
-        nextY = lift.minY;
-        lift.dir = 1;
-      } else if (nextY >= lift.maxY) {
-        nextY = lift.maxY;
-        lift.dir = -1;
-      }
-
-      const deltaY = nextY - prevY;
-      lift.sprite.y = nextY;
-      lBody.position.y = nextY - lBody.halfHeight;
-      lBody.prev.y = lBody.position.y;
-      lBody.updateCenter();
-      this.drawLiftRope(lift);
-
-      if (standingOn && deltaY !== 0) {
-        this.player.y += deltaY;
-        pBody.position.y += deltaY;
-        pBody.updateCenter();
-        if (deltaY > 0 && pBody.velocity.y < 24) {
-          pBody.setVelocityY(24);
-        }
-      }
+    if (walkedOff || jumpedAway) {
+      this.ridingPlatform = null;
+      pBody.allowGravity = true;
+      return;
     }
+
+    // 1. Exact horizontal carry (0px slip while standing still, full freedom to walk left/right)
+    if (plat.dx !== 0) {
+      const clampedX = Phaser.Math.Clamp(
+        this.player.x + plat.dx,
+        20,
+        this.layout.worldWidth - 20
+      );
+      const appliedDx = clampedX - this.player.x;
+      this.player.x = clampedX;
+      pBody.position.x += appliedDx;
+      pBody.prev.x += appliedDx;
+    }
+
+    // 2. Exact vertical snap to platform top (0px gap/jitter on rising OR descending lifts)
+    const snapDeltaY = plat.body.top - pBody.bottom;
+    if (snapDeltaY !== 0) {
+      this.player.y += snapDeltaY;
+      pBody.position.y += snapDeltaY;
+    }
+    pBody.prev.y = pBody.position.y;
+    pBody.updateCenter();
+    pBody.allowGravity = false;
+    pBody.setVelocityY(0);
   }
 
   private updateCrumblingPlatforms(deltaMs: number): void {
@@ -1973,14 +2014,16 @@ export class GameScene extends Phaser.Scene {
     const dtSec = clampedDelta / 1000;
 
     // Update dynamic level mechanics & checkpoints
-    this.updateMovingPlatforms(dtSec);
-    this.updateVerticalLifts(dtSec);
+    this.updateKineticPlatforms(dtSec);
     this.updateCrumblingPlatforms(clampedDelta);
     this.updateSwitchBridges(clampedDelta);
     this.updateCheckpoints();
 
     const body = this.player.body as Phaser.Physics.Arcade.Body;
-    const onGround = body.blocked.down || body.touching.down;
+    const onGround =
+      body.blocked.down ||
+      body.touching.down ||
+      this.ridingPlatform !== null;
 
     if (onGround) {
       this.coyoteTimerMs = COYOTE_TIME_MS;
@@ -2025,6 +2068,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.jumpBufferTimerMs > 0 && this.coyoteTimerMs > 0) {
+      // Release sticky platform lock cleanly before applying jump impulse
+      this.ridingPlatform = null;
+      body.allowGravity = true;
       body.setVelocityY(PLAYER_JUMP_VELOCITY);
       this.coyoteTimerMs = 0;
       this.jumpBufferTimerMs = 0;
@@ -2033,7 +2079,9 @@ export class GameScene extends Phaser.Scene {
       this.dustEmitter.emitParticleAt(this.player.x, body.bottom, 7);
     }
 
-    if (!onGround) {
+    const isGroundedAnim =
+      onGround && body.velocity.y >= -10;
+    if (!isGroundedAnim) {
       this.player.play("player-jump", true);
     } else if (Math.abs(body.velocity.x) > 10) {
       this.player.play("player-run", true);

@@ -37,6 +37,11 @@ import {
   saveQuizResult,
 } from "@/lib/storage";
 import type { PlayerProgress } from "@/types/game";
+import {
+  playBgmTrack,
+  setBgmDucked,
+  type BgmTrackId,
+} from "@/utils/bgmManager";
 
 const DynamicGameCanvas = dynamic(
   () => import("@/components/GameCanvas").then((mod) => mod.GameCanvas),
@@ -129,6 +134,30 @@ function GamePageContent() {
   }, [levelId]);
 
   const isPortraitBlocked = useIsPortraitBlocked();
+
+  // Smart BGM ducking when reading/quiz/pause overlays are open (kept full volume for Epilogue)
+  const shouldDuckBgm =
+    showIntro ||
+    studyBookOpen ||
+    activeArtifact !== null ||
+    activeNpc !== null ||
+    showPreQuizScroll ||
+    showQuiz ||
+    showPause ||
+    showCollection;
+
+  useEffect(() => {
+    setBgmDucked(shouldDuckBgm && !showEpilogue);
+  }, [shouldDuckBgm, showEpilogue]);
+
+  // Switch seamlessly to ending BGM when GameEpilogueModal opens after Level 5
+  useEffect(() => {
+    if (showEpilogue) {
+      playBgmTrack("ending");
+    } else {
+      playBgmTrack(`level-${levelId}` as BgmTrackId);
+    }
+  }, [showEpilogue, levelId]);
 
   // Unified modal-open flag: freezes Phaser physics & disables Phaser keyboard completely
   const isAnyModalOpen =

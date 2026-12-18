@@ -12,6 +12,7 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  Music,
   Play,
   ScrollText,
   Volume2,
@@ -33,6 +34,12 @@ import {
   toggleFullscreen,
 } from "@/utils/fullscreen";
 import { preloadLevelAssets } from "@/utils/assetPreloader";
+import {
+  isBgmMuted,
+  setBgmDucked,
+  subscribeBgmMute,
+  toggleBgmMuted,
+} from "@/utils/bgmManager";
 
 interface MapNode {
   id: number;
@@ -187,6 +194,7 @@ export function WorldMapView() {
 
   const [progress, setProgress] = useState<PlayerProgress>(createDefaultProgress);
   const [muted, setMutedState] = useState(false);
+  const [bgmMuted, setBgmMutedState] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -416,12 +424,23 @@ export function WorldMapView() {
   ]);
 
   useEffect(() => {
+    setBgmMutedState(isBgmMuted());
+    const unsubBgm = subscribeBgmMute(setBgmMutedState);
+    let unsubFs: (() => void) | undefined;
     if (isFullscreenSupported()) {
       setCanFullscreen(true);
       setIsFullscreen(Boolean(getFullscreenElement()));
-      return subscribeFullscreen(setIsFullscreen);
+      unsubFs = subscribeFullscreen(setIsFullscreen);
     }
+    return () => {
+      unsubBgm();
+      unsubFs?.();
+    };
   }, []);
+
+  useEffect(() => {
+    setBgmDucked(showCollection || Boolean(studyBookLevel));
+  }, [showCollection, studyBookLevel]);
 
   // Non-blocking background preloader for Phaser chunk + selected level assets
   useEffect(() => {
@@ -843,12 +862,36 @@ export function WorldMapView() {
             <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
+                onClick={() => setBgmMutedState(toggleBgmMuted())}
+                aria-label={
+                  bgmMuted ? "Nyalakan Musik Latar" : "Matikan Musik Latar"
+                }
+                title={
+                  bgmMuted ? "Nyalakan Musik Latar" : "Matikan Musik Latar"
+                }
+                className="relative flex cursor-pointer items-center justify-center border border-[#D5A64A]/65 bg-[#162721]/88 p-1.5 text-[#E6B84C] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#1E362D] active:translate-y-[1px] [@media(max-height:500px)]:p-1"
+              >
+                <Music
+                  className={`h-3.5 w-3.5 ${bgmMuted ? "opacity-45" : ""}`}
+                />
+                {bgmMuted && (
+                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <span className="h-[2px] w-4 -rotate-45 bg-rose-400" />
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setMutedState(toggleMuted())}
-                aria-label={muted ? "Aktifkan SFX" : "Matikan SFX"}
+                aria-label={
+                  muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"
+                }
+                title={muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"}
                 className="flex cursor-pointer items-center justify-center border border-[#D5A64A]/65 bg-[#162721]/88 p-1.5 text-[#E6B84C] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#1E362D] active:translate-y-[1px] [@media(max-height:500px)]:p-1"
               >
                 {muted ? (
-                  <VolumeX className="h-3.5 w-3.5" />
+                  <VolumeX className="h-3.5 w-3.5 opacity-55" />
                 ) : (
                   <Volume2 className="h-3.5 w-3.5" />
                 )}

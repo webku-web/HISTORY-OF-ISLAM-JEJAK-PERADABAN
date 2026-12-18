@@ -9,10 +9,13 @@ import {
   Info,
   Maximize2,
   Minimize2,
+  Music,
   Play,
   ScrollText,
   Settings,
   Trophy,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { CreditsModal, type CreditsTab } from "@/components/CreditsModal";
 import { HistoricalCollection } from "@/components/HistoricalCollection";
@@ -35,6 +38,12 @@ import {
   subscribeFullscreen,
   toggleFullscreen,
 } from "@/utils/fullscreen";
+import {
+  isBgmMuted,
+  setBgmDucked,
+  subscribeBgmMute,
+  toggleBgmMuted,
+} from "@/utils/bgmManager";
 
 interface ChamferButtonProps {
   variant: "gold" | "emerald";
@@ -115,6 +124,7 @@ function ChamferButton({
 export function MainMenu() {
   const [progress, setProgress] = useState<PlayerProgress>(createDefaultProgress);
   const [muted, setMutedState] = useState(false);
+  const [bgmMuted, setBgmMutedState] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [idleFrame, setIdleFrame] = useState<0 | 1>(0);
@@ -129,12 +139,25 @@ export function MainMenu() {
   useEffect(() => {
     setProgress(getProgress());
     setMutedState(isMuted());
+    setBgmMutedState(isBgmMuted());
+    const unsubBgm = subscribeBgmMute(setBgmMutedState);
+    let unsubFs: (() => void) | undefined;
     if (isFullscreenSupported()) {
       setCanFullscreen(true);
       setIsFullscreen(Boolean(getFullscreenElement()));
-      return subscribeFullscreen(setIsFullscreen);
+      unsubFs = subscribeFullscreen(setIsFullscreen);
     }
+    return () => {
+      unsubBgm();
+      unsubFs?.();
+    };
   }, []);
+
+  useEffect(() => {
+    setBgmDucked(
+      showCollection || showCredits || showSettings || Boolean(studyBookLevel)
+    );
+  }, [showCollection, showCredits, showSettings, studyBookLevel]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -226,6 +249,41 @@ export function MainMenu() {
             Edukasi &bull; Petualangan &bull; Sejarah
           </span>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setBgmMutedState(toggleBgmMuted())}
+          aria-label={
+            bgmMuted ? "Nyalakan Musik Latar" : "Matikan Musik Latar"
+          }
+          title={bgmMuted ? "Nyalakan Musik Latar" : "Matikan Musik Latar"}
+          className="pixel-btn pixel-btn-emerald relative p-2 [@media(max-height:500px)]:p-1.5"
+        >
+          <Music
+            className={`h-4 w-4 ${bgmMuted ? "text-[#E8D9B7]/45" : "text-[#D5A64A]"}`}
+          />
+          {bgmMuted && (
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <span className="h-[2px] w-5 -rotate-45 bg-rose-400" />
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleMute}
+          aria-label={
+            muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"
+          }
+          title={muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"}
+          className="pixel-btn pixel-btn-emerald p-2 [@media(max-height:500px)]:p-1.5"
+        >
+          {muted ? (
+            <VolumeX className="h-4 w-4 text-[#E8D9B7]/50" />
+          ) : (
+            <Volume2 className="h-4 w-4 text-[#D5A64A]" />
+          )}
+        </button>
 
         {canFullscreen && (
           <button

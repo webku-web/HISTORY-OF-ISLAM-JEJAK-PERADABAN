@@ -7,6 +7,7 @@ import {
   Heart,
   Maximize2,
   Minimize2,
+  Music,
   Pause,
   ScrollText,
   Users,
@@ -28,6 +29,11 @@ import {
   subscribeFullscreen,
   toggleFullscreen,
 } from "@/utils/fullscreen";
+import {
+  isBgmMuted,
+  subscribeBgmMute,
+  toggleBgmMuted,
+} from "@/utils/bgmManager";
 
 interface GameCanvasProps {
   levelId: number;
@@ -93,21 +99,30 @@ export function GameCanvas({
   const [showTouchControls, setShowTouchControls] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [showHint, setShowHint] = useState(true);
+  const [bgmMuted, setBgmMutedState] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
+    setBgmMutedState(isBgmMuted());
+    const unsubBgm = subscribeBgmMute(setBgmMutedState);
+
     if (typeof window !== "undefined" && window.matchMedia) {
       if (window.matchMedia("(pointer: coarse)").matches) {
         setIsTouchDevice(true);
         setShowTouchControls(true);
       }
     }
+    let unsubFs: (() => void) | undefined;
     if (isFullscreenSupported()) {
       setCanFullscreen(true);
       setIsFullscreen(Boolean(getFullscreenElement()));
-      return subscribeFullscreen(setIsFullscreen);
+      unsubFs = subscribeFullscreen(setIsFullscreen);
     }
+    return () => {
+      unsubBgm();
+      unsubFs?.();
+    };
   }, []);
 
   const handleToggleFullscreen = () => {
@@ -291,13 +306,32 @@ export function GameCanvas({
 
           <button
             type="button"
+            onClick={() => setBgmMutedState(toggleBgmMuted())}
+            aria-label={
+              bgmMuted ? "Nyalakan Musik Latar" : "Matikan Musik Latar"
+            }
+            title={bgmMuted ? "Nyalakan Musik Latar" : "Matikan Musik Latar"}
+            className="pixel-btn pixel-btn-emerald relative p-2 [@media(max-height:500px)]:p-1.5"
+          >
+            <Music
+              className={`h-4 w-4 ${bgmMuted ? "text-[#E8D9B7]/45" : "text-[#D5A64A]"}`}
+            />
+            {bgmMuted && (
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <span className="h-[2px] w-5 -rotate-45 bg-rose-400" />
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={onToggleMute}
-            aria-label={muted ? "Aktifkan SFX" : "Matikan SFX"}
-            title={muted ? "Aktifkan SFX" : "Matikan SFX"}
-            className="pixel-btn pixel-btn-emerald p-2"
+            aria-label={muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"}
+            title={muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"}
+            className="pixel-btn pixel-btn-emerald p-2 [@media(max-height:500px)]:p-1.5"
           >
             {muted ? (
-              <VolumeX className="h-4 w-4 text-[#D5A64A]" />
+              <VolumeX className="h-4 w-4 text-[#E8D9B7]/50" />
             ) : (
               <Volume2 className="h-4 w-4 text-[#D5A64A]" />
             )}

@@ -126,6 +126,7 @@ export class GameScene extends Phaser.Scene {
   private npcEntities: NpcEntity[] = [];
   private kineticPlatforms: KineticPlatformEntity[] = [];
   private ridingPlatform: KineticPlatformEntity | null = null;
+  private ridingOffsetX = 0;
   private crumblingEntities: CrumblingPlatformEntity[] = [];
   private switchBridgeEntities: SwitchBridgeEntity[] = [];
   private checkpointEntities: CheckpointEntity[] = [];
@@ -201,6 +202,7 @@ export class GameScene extends Phaser.Scene {
     this.npcEntities = [];
     this.kineticPlatforms = [];
     this.ridingPlatform = null;
+    this.ridingOffsetX = 0;
     this.crumblingEntities = [];
     this.switchBridgeEntities = [];
     this.checkpointEntities = [];
@@ -794,6 +796,7 @@ export class GameScene extends Phaser.Scene {
       const body = sprite.body as Phaser.Physics.Arcade.Body;
       body.setAllowGravity(false);
       body.setImmovable(true);
+      body.setFriction(0, 0);
       body.setVelocity(0, 0);
       body.moves = false;
       // One-way top collision so player can jump through from underneath cleanly
@@ -846,6 +849,7 @@ export class GameScene extends Phaser.Scene {
       const body = sprite.body as Phaser.Physics.Arcade.Body;
       body.setAllowGravity(false);
       body.setImmovable(true);
+      body.setFriction(0, 0);
       body.setVelocity(0, 0);
       body.moves = false;
       // One-way top collision so player never gets pinched under or beside lift
@@ -1363,17 +1367,24 @@ export class GameScene extends Phaser.Scene {
         () => {
           const pBody = this.player.body as Phaser.Physics.Arcade.Body;
           if (
+            this.ridingPlatform !== plat &&
             pBody.velocity.y >= 0 &&
-            pBody.bottom <= plat.body.top + 18 &&
+            pBody.bottom <= plat.body.top + 20 &&
             pBody.right > plat.body.left + 3 &&
             pBody.left < plat.body.right - 3
           ) {
             this.ridingPlatform = plat;
+            this.ridingOffsetX = this.player.x - plat.sprite.x;
             pBody.allowGravity = false;
-            pBody.setVelocityY(0);
+            pBody.setVelocity(0, 0);
           }
         },
-        undefined,
+        () => {
+          // Skip redundant Arcade Physics separation/friction while locked to this platform
+          if (this.ridingPlatform === plat) return false;
+          const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+          return pBody.velocity.y >= 0 && pBody.bottom <= plat.body.top + 20;
+        },
         this
       );
     });
@@ -1652,6 +1663,7 @@ export class GameScene extends Phaser.Scene {
   private respawnAtSafePosition(): void {
     this.isInvulnerable = true;
     this.ridingPlatform = null;
+    this.ridingOffsetX = 0;
     if (this.player?.body) {
       (this.player.body as Phaser.Physics.Arcade.Body).allowGravity = true;
     }
@@ -1673,7 +1685,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private updateKineticPlatforms(dtSec: number): void {
+  private updateKineticPlatforms(dtSec: number, moveDir: -1 | 0 | 1): void {
     for (const plat of this.kineticPlatforms) {
       const prevX = plat.sprite.x;
       const prevY = plat.sprite.y;
@@ -1699,44 +1711,42 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Apply sticky platform lock if player is currently riding a platform
+    // Apply deterministic Relative Anchor Lock (ridingOffsetX) when riding a platform
     const plat = this.ridingPlatform;
     if (!plat) return;
 
     const pBody = this.player.body as Phaser.Physics.Arcade.Body;
-    const walkedOff =
-      pBody.right <= plat.body.left + 2 || pBody.left >= plat.body.right - 2;
-    const jumpedAway = pBody.velocity.y < -10;
 
-    if (walkedOff || jumpedAway) {
+    // Advance relative anchor strictly by player's own left/right input (0 drift when idle!)
+    if (moveDir !== 0) {
+      this.ridingOffsetX += moveDir * PLAYER_SPEED * dtSec;
+    }
+
+    // Release lock cleanly if player walks past either horizontal edge of the platform
+    const maxOffset = plat.body.halfWidth + pBody.halfWidth - 3;
+    if (Math.abs(this.ridingOffsetX) > maxOffset) {
       this.ridingPlatform = null;
       pBody.allowGravity = true;
+      pBody.setVelocityX(moveDir * PLAYER_SPEED);
       return;
     }
 
-    // 1. Exact horizontal carry (0px slip while standing still, full freedom to walk left/right)
-    if (plat.dx !== 0) {
-      const clampedX = Phaser.Math.Clamp(
-        this.player.x + plat.dx,
-        20,
-        this.layout.worldWidth - 20
-      );
-      const appliedDx = clampedX - this.player.x;
-      this.player.x = clampedX;
-      pBody.position.x += appliedDx;
-      pBody.prev.x += appliedDx;
-    }
+    // Compute exact locked world position from platform's current center + relative anchor
+    const targetX = Phaser.Math.Clamp(
+      plat.sprite.x + this.ridingOffsetX,
+      20,
+      this.layout.worldWidth - 20
+    );
+    const deltaX = targetX - this.player.x;
+    const deltaY = plat.body.top - pBody.bottom;
 
-    // 2. Exact vertical snap to platform top (0px gap/jitter on rising OR descending lifts)
-    const snapDeltaY = plat.body.top - pBody.bottom;
-    if (snapDeltaY !== 0) {
-      this.player.y += snapDeltaY;
-      pBody.position.y += snapDeltaY;
-    }
-    pBody.prev.y = pBody.position.y;
+    this.player.setPosition(this.player.x + deltaX, this.player.y + deltaY);
+    pBody.position.x += deltaX;
+    pBody.position.y += deltaY;
+    pBody.prev.copy(pBody.position);
     pBody.updateCenter();
     pBody.allowGravity = false;
-    pBody.setVelocityY(0);
+    pBody.setVelocity(0, 0);
   }
 
   private updateCrumblingPlatforms(deltaMs: number): void {
@@ -2013,8 +2023,22 @@ export class GameScene extends Phaser.Scene {
     const clampedDelta = Math.min(delta, 50);
     const dtSec = clampedDelta / 1000;
 
+    // Read directional input first so Relative Anchor Lock can advance cleanly
+    const moveLeft =
+      this.cursors?.left?.isDown || this.keyA?.isDown || this.touchInput.left;
+    const moveRight =
+      this.cursors?.right?.isDown || this.keyD?.isDown || this.touchInput.right;
+    const moveDir: -1 | 0 | 1 =
+      moveLeft && !moveRight ? -1 : moveRight && !moveLeft ? 1 : 0;
+
+    if (moveDir === -1) {
+      this.player.setFlipX(true);
+    } else if (moveDir === 1) {
+      this.player.setFlipX(false);
+    }
+
     // Update dynamic level mechanics & checkpoints
-    this.updateKineticPlatforms(dtSec);
+    this.updateKineticPlatforms(dtSec, moveDir);
     this.updateCrumblingPlatforms(clampedDelta);
     this.updateSwitchBridges(clampedDelta);
     this.updateCheckpoints();
@@ -2037,17 +2061,9 @@ export class GameScene extends Phaser.Scene {
     }
     this.wasOnGround = onGround;
 
-    const moveLeft =
-      this.cursors?.left?.isDown || this.keyA?.isDown || this.touchInput.left;
-    const moveRight =
-      this.cursors?.right?.isDown || this.keyD?.isDown || this.touchInput.right;
-
-    if (moveLeft && !moveRight) {
-      body.setVelocityX(-PLAYER_SPEED);
-      this.player.setFlipX(true);
-    } else if (moveRight && !moveLeft) {
-      body.setVelocityX(PLAYER_SPEED);
-      this.player.setFlipX(false);
+    // Only drive horizontal velocity via Arcade Physics when NOT anchor-locked to a kinetic platform
+    if (this.ridingPlatform === null) {
+      body.setVelocityX(moveDir * PLAYER_SPEED);
     } else {
       body.setVelocityX(0);
     }
@@ -2068,9 +2084,10 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.jumpBufferTimerMs > 0 && this.coyoteTimerMs > 0) {
-      // Release sticky platform lock cleanly before applying jump impulse
+      // Release Relative Anchor Lock cleanly before applying jump impulse
       this.ridingPlatform = null;
       body.allowGravity = true;
+      body.setVelocityX(moveDir * PLAYER_SPEED);
       body.setVelocityY(PLAYER_JUMP_VELOCITY);
       this.coyoteTimerMs = 0;
       this.jumpBufferTimerMs = 0;
@@ -2079,11 +2096,15 @@ export class GameScene extends Phaser.Scene {
       this.dustEmitter.emitParticleAt(this.player.x, body.bottom, 7);
     }
 
-    const isGroundedAnim =
-      onGround && body.velocity.y >= -10;
+    const isGroundedAnim = onGround && body.velocity.y >= -10;
+    const isMovingHorizontally =
+      this.ridingPlatform !== null
+        ? moveDir !== 0
+        : Math.abs(body.velocity.x) > 10;
+
     if (!isGroundedAnim) {
       this.player.play("player-jump", true);
-    } else if (Math.abs(body.velocity.x) > 10) {
+    } else if (isMovingHorizontally) {
       this.player.play("player-run", true);
     } else {
       this.player.play("player-idle", true);

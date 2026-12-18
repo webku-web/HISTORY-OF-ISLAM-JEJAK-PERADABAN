@@ -31,4 +31,5 @@ export function getArtifactsByLevel(levelId: number): ArtifactData[] {
 
 export * from "./types";
 export * from "./references";
+export * from "./archives";
 export { level1Data, level2Data, level3Data, level4Data, level5Data };

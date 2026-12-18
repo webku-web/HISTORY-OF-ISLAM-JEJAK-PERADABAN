@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  Archive,
   BookOpen,
   Check,
   ChevronLeft,
@@ -10,8 +11,15 @@ import {
   Compass,
   Scale,
   X,
+  ZoomIn,
 } from "lucide-react";
-import { ALL_LEVELS, type LevelCurriculumData } from "@/data/curriculum";
+import { ArchiveLightboxModal } from "@/components/ArchiveLightboxModal";
+import {
+  ALL_LEVELS,
+  getArchivesByLevel,
+  type ArchiveDocument,
+  type LevelCurriculumData,
+} from "@/data/curriculum";
 
 interface StudyBookModalProps {
   isOpen: boolean;
@@ -45,11 +53,19 @@ export function StudyBookModal({
         label: sub.tabLabel,
       })),
       { id: "wasathiyah", label: "Wasathiyah" },
+      { id: "archives", label: "Galeri Arsip" },
     ],
     [levelData]
   );
 
+  const levelArchives = useMemo(
+    () => getArchivesByLevel(levelData.id),
+    [levelData.id]
+  );
+
   const [activeTabId, setActiveTabId] = useState<string>("overview");
+  const [selectedArchive, setSelectedArchive] =
+    useState<ArchiveDocument | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -381,6 +397,63 @@ export function StudyBookModal({
               </blockquote>
             </div>
           )}
+
+          {activeTabId === "archives" && (
+            <div className="space-y-4">
+              <div className="border-b-2 border-[#704B35]/30 pb-2.5">
+                <div className="flex items-center gap-2 font-pixel text-[10px] text-[#704B35]">
+                  <Archive className="h-4 w-4" />
+                  GALERI ARSIP SEJARAH &bull; BAB {levelData.id}
+                </div>
+                <h3 className="mt-1 text-xl font-extrabold text-[#123B32]">
+                  Dokumentasi Sumber Primer &amp; Manuskrip Klasik
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#704B35] sm:text-sm">
+                  Ketuk foto arsip untuk membuka tampilan perbesar (lightbox)
+                  beserta keterangan sumber dan catatan akurasi historisnya.
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                {levelArchives.map((doc) => (
+                  <button
+                    key={doc.artifactId}
+                    type="button"
+                    onClick={() => setSelectedArchive(doc)}
+                    className="group flex cursor-pointer flex-col overflow-hidden border-2 border-[#704B35] bg-[#E8D9B7]/70 text-left shadow-[inset_0_0_0_1px_#D5A64A,0_4px_0_#4A2F1D] transition hover:-translate-y-0.5 hover:bg-[#E8D9B7]"
+                  >
+                    <div className="relative flex h-40 w-full items-center justify-center overflow-hidden border-b-2 border-[#704B35]/50 bg-[#1B140E] p-2">
+                      <img
+                        src={doc.imagePath}
+                        alt={doc.title}
+                        loading="lazy"
+                        className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-105"
+                      />
+                      <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 border border-[#D5A64A] bg-[#123B32]/90 px-2 py-0.5 font-pixel text-[8px] text-[#F2CA68]">
+                        <ZoomIn className="h-3 w-3" />
+                        <span>PERBESAR</span>
+                      </span>
+                    </div>
+
+                    <div className="flex flex-1 flex-col p-3">
+                      <span className="inline-block self-start border border-[#704B35]/40 bg-[#F6EFE0] px-1.5 py-0.5 text-[10px] font-bold text-[#704B35]">
+                        {doc.periodLabel}
+                      </span>
+                      <h4 className="mt-1.5 text-sm font-extrabold leading-snug text-[#123B32]">
+                        {doc.title}
+                      </h4>
+                      <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#2B1D12]/90">
+                        {doc.caption}
+                      </p>
+                      <p className="mt-auto pt-2 text-[10px] font-semibold text-[#704B35]">
+                        {doc.sourceCredit}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Sticky Footer Navigation */}
@@ -427,6 +500,11 @@ export function StudyBookModal({
           </div>
         </div>
       </div>
+
+      <ArchiveLightboxModal
+        archive={selectedArchive}
+        onClose={() => setSelectedArchive(null)}
+      />
     </div>
   );
 }

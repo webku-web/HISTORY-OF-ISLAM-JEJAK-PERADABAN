@@ -1,10 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, Gamepad2, GraduationCap, X } from "lucide-react";
 import {
+  Archive,
+  BookOpen,
+  Gamepad2,
+  GraduationCap,
+  X,
+  ZoomIn,
+} from "lucide-react";
+import { ArchiveLightboxModal } from "@/components/ArchiveLightboxModal";
+import {
+  ALL_ARCHIVES,
   CURRICULUM_ALIGNMENT,
   UNIFIED_REFERENCES,
+  type ArchiveDocument,
 } from "@/data/curriculum";
 
 export type CreditsTab = "howto" | "about";
@@ -21,23 +31,27 @@ export function CreditsModal({
   onClose,
 }: CreditsModalProps) {
   const [activeTab, setActiveTab] = useState<CreditsTab>(initialTab);
+  const [selectedArchive, setSelectedArchive] =
+    useState<ArchiveDocument | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setActiveTab(initialTab);
+      setSelectedArchive(null);
     }
   }, [isOpen, initialTab]);
 
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Panduan dan Tentang Game"
-    >
-      <div className="pixel-panel-parchment flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden">
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 [@media(max-height:500px)]:p-2"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Panduan dan Tentang Game"
+      >
+        <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden">
         {/* Sticky Header */}
         <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">
           <div>
@@ -85,7 +99,7 @@ export function CreditsModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 space-y-4 overflow-y-auto bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6">
           {activeTab === "howto" ? (
             <>
               <section className="border-2 border-[#704B35]/40 bg-white/80 p-4">
@@ -214,6 +228,67 @@ export function CreditsModal({
                   </div>
                 ))}
               </section>
+
+              <section className="space-y-3">
+                <div className="flex items-center gap-2 font-pixel text-[10px] text-[#123B32]">
+                  <Archive className="h-4 w-4 text-[#704B35]" />
+                  DOKUMENTASI &amp; ARSIP VISUAL SEJARAH ({ALL_ARCHIVES.length}{" "}
+                  SUMBER)
+                </div>
+
+                <div className="space-y-2 border-2 border-[#704B35]/35 bg-white/85 p-3.5 sm:p-4">
+                  {ALL_ARCHIVES.map((doc, idx) => (
+                    <div
+                      key={doc.artifactId}
+                      className="flex items-start justify-between gap-3 border-b border-[#704B35]/20 pb-2.5 last:border-b-0 last:pb-0"
+                    >
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedArchive(doc)}
+                          className="group relative mt-0.5 h-11 w-14 shrink-0 cursor-pointer overflow-hidden border border-[#704B35] bg-[#1B140E] p-0.5"
+                          title={`Perbesar ${doc.title}`}
+                        >
+                          <img
+                            src={doc.imagePath}
+                            alt={doc.title}
+                            loading="lazy"
+                            className="h-full w-full object-contain transition-transform group-hover:scale-110"
+                          />
+                        </button>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="border border-[#081915] bg-[#123B32] px-1.5 py-0.5 font-pixel text-[8px] text-[#D5A64A]">
+                              BAB {doc.levelId}
+                            </span>
+                            <span className="text-xs font-extrabold text-[#123B32] sm:text-sm">
+                              {idx + 1}. {doc.title}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-[#704B35]">
+                            {doc.periodLabel}
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#2B1D12]/90">
+                            {doc.sourceCredit}{" "}
+                            <span className="font-semibold text-[#704B35]">
+                              ({doc.license})
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedArchive(doc)}
+                        aria-label={`Lihat arsip ${doc.title}`}
+                        className="pixel-btn pixel-btn-emerald shrink-0 p-1.5"
+                      >
+                        <ZoomIn className="h-3.5 w-3.5 text-[#D5A64A]" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
             </>
           )}
         </div>
@@ -230,5 +305,11 @@ export function CreditsModal({
         </div>
       </div>
     </div>
+
+    <ArchiveLightboxModal
+      archive={selectedArchive}
+      onClose={() => setSelectedArchive(null)}
+    />
+    </>
   );
 }

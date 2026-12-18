@@ -19,7 +19,13 @@ import {
   type LevelLayout,
   type PropType,
 } from "@/game/levelsLayout";
-import { playCollect, playHit, playJump } from "@/lib/audio";
+import {
+  playCheckpoint,
+  playCollect,
+  playHit,
+  playJump,
+  playSwitch,
+} from "@/lib/audio";
 
 const PLAYER_SCALE = 0.5;
 const PLAYER_SPEED = 310;
@@ -27,6 +33,11 @@ const PLAYER_JUMP_VELOCITY = -650;
 const MAX_LIVES = 3;
 const NPC_INTERACT_RADIUS = 95;
 const GATE_INTERACT_RADIUS = 115;
+const COYOTE_TIME_MS = 100;
+const JUMP_BUFFER_MS = 120;
+const CRUMBLE_SHAKE_MS = 750;
+const CRUMBLE_RESPAWN_MS = 2500;
+const SWITCH_DEFAULT_DURATION_MS = 6000;
 
 // Explicit depth layers for clear figure-ground separation
 const DEPTH_BG = 0;
@@ -57,6 +68,47 @@ interface NpcEntity {
   prompt: Phaser.GameObjects.Text;
 }
 
+interface MovingPlatformEntity {
+  sprite: Phaser.Physics.Arcade.Sprite;
+  minX: number;
+  maxX: number;
+  speed: number;
+  dir: 1 | -1;
+}
+
+interface VerticalLiftEntity {
+  sprite: Phaser.Physics.Arcade.Sprite;
+  ropeGraphics: Phaser.GameObjects.Graphics;
+  minY: number;
+  maxY: number;
+  speed: number;
+  dir: 1 | -1;
+}
+
+interface CrumblingPlatformEntity {
+  sprite: Phaser.Physics.Arcade.Sprite;
+  crackOverlay: Phaser.GameObjects.Image;
+  baseX: number;
+  baseY: number;
+  state: "idle" | "shaking" | "gone";
+  timerMs: number;
+}
+
+interface SwitchBridgeEntity {
+  switchSprite: Phaser.GameObjects.Image;
+  switchX: number;
+  durationMs: number;
+  activeRemainingMs: number;
+  bridgeTiles: Phaser.Physics.Arcade.Sprite[];
+}
+
+interface CheckpointEntity {
+  x: number;
+  sprite: Phaser.GameObjects.Image;
+  glow?: Phaser.GameObjects.Image;
+  activated: boolean;
+}
+
 export class GameScene extends Phaser.Scene {
   private levelId = 1;
   private levelData!: LevelCurriculumData;
@@ -74,6 +126,11 @@ export class GameScene extends Phaser.Scene {
   private gateHintBadge?: Phaser.GameObjects.Text;
 
   private npcEntities: NpcEntity[] = [];
+  private movingPlatformEntities: MovingPlatformEntity[] = [];
+  private verticalLiftEntities: VerticalLiftEntity[] = [];
+  private crumblingEntities: CrumblingPlatformEntity[] = [];
+  private switchBridgeEntities: SwitchBridgeEntity[] = [];
+  private checkpointEntities: CheckpointEntity[] = [];
 
   private dustEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   private goldEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -98,14 +155,16 @@ export class GameScene extends Phaser.Scene {
   private visitedItemIdsThisRun = new Set<string>();
   private talkedNpcIds = new Set<string>();
 
-  private lastSafeX = 120;
-  private lastSafeY = GROUND_TOP_Y - 70;
+  private respawnX = 120;
+  private respawnY = GROUND_TOP_Y - 62;
   private isInvulnerable = false;
   private isPausedByOverlay = false;
   private isGameOver = false;
   private isGateOpenVisual = false;
   private wasOnGround = false;
   private coyoteTimerMs = 0;
+  private jumpBufferTimerMs = 0;
+  private lastEmittedProgress = -1;
   private lastGateHintTime = 0;
 
   private currentNearby: NearbyInteractable | null = null;
@@ -142,16 +201,23 @@ export class GameScene extends Phaser.Scene {
     this.visitedItemIdsThisRun = new Set();
     this.talkedNpcIds = new Set(savedTalked);
     this.npcEntities = [];
+    this.movingPlatformEntities = [];
+    this.verticalLiftEntities = [];
+    this.crumblingEntities = [];
+    this.switchBridgeEntities = [];
+    this.checkpointEntities = [];
 
     this.lives = MAX_LIVES;
-    this.lastSafeX = 120;
-    this.lastSafeY = GROUND_TOP_Y - 70;
+    this.respawnX = 120;
+    this.respawnY = GROUND_TOP_Y - 62;
     this.isInvulnerable = false;
     this.isPausedByOverlay = false;
     this.isGameOver = false;
     this.isGateOpenVisual = false;
     this.wasOnGround = false;
     this.coyoteTimerMs = 0;
+    this.jumpBufferTimerMs = 0;
+    this.lastEmittedProgress = -1;
     this.lastGateHintTime = 0;
     this.currentNearby = null;
     this.touchInput = { left: false, right: false, jump: false };
@@ -214,7 +280,7 @@ export class GameScene extends Phaser.Scene {
     this.createTightCroppedTextures();
     this.createAnimations();
 
-    const worldWidth = this.layout.totalTiles * TILE_SIZE;
+    const worldWidth = this.layout.worldWidth;
     const viewWidth = this.scale.width;
     const bgImg = this.textures
       .get(this.levelData.backgroundKey)
@@ -253,6 +319,11 @@ export class GameScene extends Phaser.Scene {
     this.buildProps();
     this.buildPlatformSupportPillars();
     this.buildLevelGeometry();
+    this.buildMovingPlatforms();
+    this.buildVerticalLifts();
+    this.buildCrumblingPlatforms();
+    this.buildSwitchBridges();
+    this.buildCheckpoints();
     this.buildKnowledgeGate();
     this.buildNpcs();
     this.buildCollectibles();
@@ -306,8 +377,7 @@ export class GameScene extends Phaser.Scene {
       this.gateHintBadge.setX(w - 24);
     }
     if (this.cameras?.main) {
-      const worldWidth = this.layout.totalTiles * TILE_SIZE;
-      this.cameras.main.setBounds(0, 0, worldWidth, GAME_HEIGHT);
+      this.cameras.main.setBounds(0, 0, this.layout.worldWidth, GAME_HEIGHT);
     }
   };
 
@@ -491,6 +561,49 @@ export class GameScene extends Phaser.Scene {
       gFallback.generateTexture("item-fallback", 56, 56);
       gFallback.destroy();
     }
+
+    if (!this.textures.exists("switch-off")) {
+      const gSwOff = this.make.graphics({ x: 0, y: 0 });
+      gSwOff.fillStyle(0x704b35, 1);
+      gSwOff.fillRect(0, 6, 48, 8);
+      gSwOff.fillStyle(0xa88948, 1);
+      gSwOff.fillRect(6, 2, 36, 5);
+      gSwOff.lineStyle(2, 0x081915, 1);
+      gSwOff.strokeRect(1, 6, 46, 7);
+      gSwOff.generateTexture("switch-off", 48, 14);
+      gSwOff.destroy();
+    }
+
+    if (!this.textures.exists("switch-on")) {
+      const gSwOn = this.make.graphics({ x: 0, y: 0 });
+      gSwOn.fillStyle(0x704b35, 1);
+      gSwOn.fillRect(0, 7, 48, 7);
+      gSwOn.fillStyle(0xf7dc88, 1);
+      gSwOn.fillRect(6, 4, 36, 4);
+      gSwOn.lineStyle(2, 0xd5a64a, 1);
+      gSwOn.strokeRect(1, 7, 46, 6);
+      gSwOn.generateTexture("switch-on", 48, 14);
+      gSwOn.destroy();
+    }
+
+    if (!this.textures.exists("crumble-cracks")) {
+      const gCracks = this.make.graphics({ x: 0, y: 0 });
+      gCracks.lineStyle(2, 0x3b2618, 0.85);
+      gCracks.beginPath();
+      gCracks.moveTo(24, 4);
+      gCracks.lineTo(34, 15);
+      gCracks.lineTo(29, 28);
+      gCracks.moveTo(64, 3);
+      gCracks.lineTo(58, 16);
+      gCracks.lineTo(70, 26);
+      gCracks.lineTo(66, 34);
+      gCracks.moveTo(98, 5);
+      gCracks.lineTo(92, 18);
+      gCracks.lineTo(102, 30);
+      gCracks.strokePath();
+      gCracks.generateTexture("crumble-cracks", 128, 38);
+      gCracks.destroy();
+    }
   }
 
   private createAnimations(): void {
@@ -629,6 +742,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.layout.platforms.forEach((plat) => {
+      const platW = plat.width ?? PLATFORM_WIDTH;
       const tile = this.groundGroup.create(
         plat.x,
         plat.y,
@@ -636,7 +750,7 @@ export class GameScene extends Phaser.Scene {
       ) as Phaser.Physics.Arcade.Sprite;
       tile
         .setDepth(DEPTH_GROUND)
-        .setDisplaySize(PLATFORM_WIDTH, PLATFORM_HEIGHT)
+        .setDisplaySize(platW, PLATFORM_HEIGHT)
         .setTint(tileTint)
         .refreshBody();
     });
@@ -660,6 +774,156 @@ export class GameScene extends Phaser.Scene {
       const body = rock.body as Phaser.Physics.Arcade.StaticBody;
       body.setSize(42, 34, true);
       body.position.y += 9;
+    });
+  }
+
+  private buildMovingPlatforms(): void {
+    this.movingPlatformEntities = [];
+    this.layout.movingPlatforms.forEach((def) => {
+      const w = def.width ?? 152;
+      const sprite = this.physics.add
+        .sprite(def.x, def.y, "platform")
+        .setDisplaySize(w, 40)
+        .setTint(0xfff2cc)
+        .setDepth(DEPTH_GROUND);
+
+      const body = sprite.body as Phaser.Physics.Arcade.Body;
+      body.setAllowGravity(false);
+      body.setImmovable(true);
+      body.moves = false;
+
+      this.movingPlatformEntities.push({
+        sprite,
+        minX: def.minX,
+        maxX: def.maxX,
+        speed: def.speed,
+        dir: def.startDir ?? 1,
+      });
+    });
+  }
+
+  private buildVerticalLifts(): void {
+    this.verticalLiftEntities = [];
+    this.layout.verticalLifts.forEach((def) => {
+      const w = def.width ?? 144;
+      const startY = def.startY ?? def.maxY;
+
+      const ropeGraphics = this.add.graphics().setDepth(DEPTH_PROPS_SUPPORTS);
+
+      // Decorative pulley top anchor
+      this.add
+        .rectangle(def.x, def.minY - 64, 24, 10, 0x704b35)
+        .setStrokeStyle(2, 0xd5a64a)
+        .setDepth(DEPTH_PROPS_SUPPORTS);
+
+      const sprite = this.physics.add
+        .sprite(def.x, startY, "platform")
+        .setDisplaySize(w, 40)
+        .setTint(0xe8d9b7)
+        .setDepth(DEPTH_GROUND);
+
+      const body = sprite.body as Phaser.Physics.Arcade.Body;
+      body.setAllowGravity(false);
+      body.setImmovable(true);
+      body.moves = false;
+
+      const entity: VerticalLiftEntity = {
+        sprite,
+        ropeGraphics,
+        minY: def.minY,
+        maxY: def.maxY,
+        speed: def.speed,
+        dir: -1,
+      };
+      this.drawLiftRope(entity);
+      this.verticalLiftEntities.push(entity);
+    });
+  }
+
+  private drawLiftRope(lift: VerticalLiftEntity): void {
+    lift.ropeGraphics.clear();
+    lift.ropeGraphics.lineStyle(3, 0x704b35, 0.85);
+    lift.ropeGraphics.beginPath();
+    lift.ropeGraphics.moveTo(lift.sprite.x, lift.minY - 60);
+    lift.ropeGraphics.lineTo(lift.sprite.x, lift.sprite.y - 18);
+    lift.ropeGraphics.strokePath();
+  }
+
+  private buildCrumblingPlatforms(): void {
+    this.crumblingEntities = [];
+    this.layout.crumblingPlatforms.forEach((def) => {
+      const w = def.width ?? 128;
+      const sprite = this.physics.add
+        .staticSprite(def.x, def.y, "platform")
+        .setDisplaySize(w, 40)
+        .setTint(0xc9b393)
+        .setDepth(DEPTH_GROUND);
+      sprite.refreshBody();
+
+      const crackOverlay = this.add
+        .image(def.x, def.y, "crumble-cracks")
+        .setDisplaySize(w, 38)
+        .setDepth(DEPTH_GROUND + 0.1)
+        .setAlpha(0.85);
+
+      this.crumblingEntities.push({
+        sprite,
+        crackOverlay,
+        baseX: def.x,
+        baseY: def.y,
+        state: "idle",
+        timerMs: 0,
+      });
+    });
+  }
+
+  private buildSwitchBridges(): void {
+    this.switchBridgeEntities = [];
+    this.layout.switchBridges.forEach((def) => {
+      const switchSprite = this.add
+        .image(def.switchX, GROUND_TOP_Y + 1, "switch-off")
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH_OBSTACLE_GATE);
+
+      const bridgeTiles = def.bridgeTiles.map((tileDef) => {
+        const w = tileDef.width ?? 144;
+        const tile = this.physics.add
+          .staticSprite(tileDef.x, tileDef.y, "platform")
+          .setDisplaySize(w, 36)
+          .setTint(0xf7dc88)
+          .setAlpha(0.18)
+          .setDepth(DEPTH_GROUND);
+        tile.refreshBody();
+        const body = tile.body as Phaser.Physics.Arcade.StaticBody;
+        body.enable = false;
+        return tile;
+      });
+
+      this.switchBridgeEntities.push({
+        switchSprite,
+        switchX: def.switchX,
+        durationMs: def.durationMs ?? SWITCH_DEFAULT_DURATION_MS,
+        activeRemainingMs: 0,
+        bridgeTiles,
+      });
+    });
+  }
+
+  private buildCheckpoints(): void {
+    this.checkpointEntities = [];
+    this.layout.checkpoints.forEach((cp) => {
+      const sprite = this.add
+        .image(cp.x, GROUND_TOP_Y + 2, "prop-lantern")
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH_OBSTACLE_GATE - 0.2)
+        .setAlpha(0.7)
+        .setTint(0x8e8577);
+
+      this.checkpointEntities.push({
+        x: cp.x,
+        sprite,
+        activated: false,
+      });
     });
   }
 
@@ -1058,6 +1322,33 @@ export class GameScene extends Phaser.Scene {
   private setupCollisions(): void {
     this.physics.add.collider(this.player, this.groundGroup);
 
+    this.movingPlatformEntities.forEach((mp) => {
+      this.physics.add.collider(this.player, mp.sprite);
+    });
+
+    this.verticalLiftEntities.forEach((lift) => {
+      this.physics.add.collider(this.player, lift.sprite);
+    });
+
+    this.crumblingEntities.forEach((crumble) => {
+      this.physics.add.collider(this.player, crumble.sprite, () => {
+        if (crumble.state !== "idle") return;
+        const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+        const cBody = crumble.sprite.body as Phaser.Physics.Arcade.StaticBody;
+        if (pBody.bottom <= cBody.top + 12) {
+          crumble.state = "shaking";
+          crumble.timerMs = CRUMBLE_SHAKE_MS;
+          this.dustEmitter.emitParticleAt(crumble.baseX, cBody.top, 6);
+        }
+      });
+    });
+
+    this.switchBridgeEntities.forEach((sb) => {
+      sb.bridgeTiles.forEach((tile) => {
+        this.physics.add.collider(this.player, tile);
+      });
+    });
+
     this.physics.add.overlap(
       this.player,
       this.rockGroup,
@@ -1311,19 +1602,275 @@ export class GameScene extends Phaser.Scene {
 
   private respawnAtSafePosition(): void {
     this.isInvulnerable = true;
-    this.player.setPosition(this.lastSafeX, this.lastSafeY);
+    this.player.setPosition(this.respawnX, this.respawnY);
     this.player.setVelocity(0, 0);
 
+    // 1.5s invulnerability blink (10 cycles * 150ms)
     this.tweens.add({
       targets: this.player,
       alpha: { from: 0.3, to: 1 },
-      duration: 140,
+      duration: 150,
       repeat: 9,
       onComplete: () => {
-        this.player.setAlpha(1);
+        if (this.player?.active) {
+          this.player.setAlpha(1);
+        }
         this.isInvulnerable = false;
       },
     });
+  }
+
+  private updateMovingPlatforms(dtSec: number): void {
+    const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+
+    for (const mp of this.movingPlatformEntities) {
+      const mBody = mp.sprite.body as Phaser.Physics.Arcade.Body;
+      const standingOn =
+        pBody.velocity.y >= -10 &&
+        Math.abs(pBody.bottom - mBody.top) <= 10 &&
+        pBody.right > mBody.left + 2 &&
+        pBody.left < mBody.right - 2;
+
+      const prevX = mp.sprite.x;
+      let nextX = prevX + mp.dir * mp.speed * dtSec;
+      if (nextX >= mp.maxX) {
+        nextX = mp.maxX;
+        mp.dir = -1;
+      } else if (nextX <= mp.minX) {
+        nextX = mp.minX;
+        mp.dir = 1;
+      }
+
+      const deltaX = nextX - prevX;
+      mp.sprite.x = nextX;
+      mBody.position.x = nextX - mBody.halfWidth;
+      mBody.prev.x = mBody.position.x;
+      mBody.updateCenter();
+
+      if (standingOn && deltaX !== 0) {
+        this.player.x = Phaser.Math.Clamp(
+          this.player.x + deltaX,
+          20,
+          this.layout.worldWidth - 20
+        );
+        pBody.position.x = this.player.x - pBody.halfWidth;
+        pBody.updateCenter();
+      }
+    }
+  }
+
+  private updateVerticalLifts(dtSec: number): void {
+    const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+
+    for (const lift of this.verticalLiftEntities) {
+      const lBody = lift.sprite.body as Phaser.Physics.Arcade.Body;
+      const standingOn =
+        pBody.velocity.y >= -10 &&
+        Math.abs(pBody.bottom - lBody.top) <= 12 &&
+        pBody.right > lBody.left + 2 &&
+        pBody.left < lBody.right - 2;
+
+      const prevY = lift.sprite.y;
+      let nextY = prevY + lift.dir * lift.speed * dtSec;
+      if (nextY <= lift.minY) {
+        nextY = lift.minY;
+        lift.dir = 1;
+      } else if (nextY >= lift.maxY) {
+        nextY = lift.maxY;
+        lift.dir = -1;
+      }
+
+      const deltaY = nextY - prevY;
+      lift.sprite.y = nextY;
+      lBody.position.y = nextY - lBody.halfHeight;
+      lBody.prev.y = lBody.position.y;
+      lBody.updateCenter();
+      this.drawLiftRope(lift);
+
+      if (standingOn && deltaY !== 0) {
+        this.player.y += deltaY;
+        pBody.position.y += deltaY;
+        pBody.updateCenter();
+        if (deltaY > 0 && pBody.velocity.y < 24) {
+          pBody.setVelocityY(24);
+        }
+      }
+    }
+  }
+
+  private updateCrumblingPlatforms(deltaMs: number): void {
+    for (const crumble of this.crumblingEntities) {
+      if (crumble.state === "shaking") {
+        crumble.timerMs -= deltaMs;
+        const jitterX = (Math.random() - 0.5) * 4;
+        crumble.sprite.x = crumble.baseX + jitterX;
+        crumble.crackOverlay.x = crumble.baseX + jitterX;
+
+        if (Math.random() < 0.22) {
+          this.dustEmitter.emitParticleAt(
+            crumble.baseX + (Math.random() - 0.5) * 60,
+            crumble.baseY + 14,
+            1
+          );
+        }
+
+        if (crumble.timerMs <= 0) {
+          crumble.state = "gone";
+          crumble.timerMs = CRUMBLE_RESPAWN_MS;
+          crumble.sprite.setPosition(crumble.baseX, crumble.baseY);
+          crumble.crackOverlay.setPosition(crumble.baseX, crumble.baseY);
+          crumble.sprite.setVisible(false).setAlpha(0);
+          crumble.crackOverlay.setVisible(false).setAlpha(0);
+          const body = crumble.sprite.body as Phaser.Physics.Arcade.StaticBody;
+          body.enable = false;
+          this.dustEmitter.emitParticleAt(crumble.baseX, crumble.baseY, 10);
+        }
+      } else if (crumble.state === "gone") {
+        crumble.timerMs -= deltaMs;
+        if (crumble.timerMs <= 0) {
+          crumble.state = "idle";
+          crumble.sprite.setVisible(true).setAlpha(0);
+          crumble.crackOverlay.setVisible(true).setAlpha(0);
+          const body = crumble.sprite.body as Phaser.Physics.Arcade.StaticBody;
+          body.enable = true;
+          this.tweens.add({
+            targets: crumble.sprite,
+            alpha: 1,
+            duration: 240,
+            ease: "Quad.easeOut",
+          });
+          this.tweens.add({
+            targets: crumble.crackOverlay,
+            alpha: 0.85,
+            duration: 240,
+            ease: "Quad.easeOut",
+          });
+        }
+      }
+    }
+  }
+
+  private updateSwitchBridges(deltaMs: number): void {
+    const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+
+    for (const sb of this.switchBridgeEntities) {
+      // Trigger switch plate when player steps on it
+      const onSwitch =
+        Math.abs(this.player.x - sb.switchX) <= 32 &&
+        Math.abs(pBody.bottom - GROUND_TOP_Y) <= 14;
+
+      if (onSwitch && sb.activeRemainingMs <= 400) {
+        const wasInactive = sb.activeRemainingMs <= 0;
+        sb.activeRemainingMs = sb.durationMs;
+        sb.switchSprite.setTexture("switch-on");
+
+        sb.bridgeTiles.forEach((tile) => {
+          tile.setAlpha(0.95);
+          const body = tile.body as Phaser.Physics.Arcade.StaticBody;
+          body.enable = true;
+        });
+
+        if (wasInactive) {
+          playSwitch();
+          this.goldEmitter.emitParticleAt(sb.switchX, GROUND_TOP_Y - 12, 14);
+          const label = this.add
+            .text(sb.switchX, GROUND_TOP_Y - 48, "JEMBATAN CAHAYA!", {
+              fontFamily: "Silkscreen, monospace",
+              fontSize: "10px",
+              color: "#081915",
+              backgroundColor: "#F7DC88",
+              padding: { x: 6, y: 3 },
+            })
+            .setOrigin(0.5)
+            .setDepth(DEPTH_PARTICLES_TEXT);
+
+          this.tweens.add({
+            targets: label,
+            y: GROUND_TOP_Y - 82,
+            alpha: 0,
+            duration: 900,
+            ease: "Quad.easeOut",
+            onComplete: () => label.destroy(),
+          });
+        }
+      }
+
+      if (sb.activeRemainingMs > 0) {
+        sb.activeRemainingMs -= deltaMs;
+
+        if (sb.activeRemainingMs <= 0) {
+          sb.activeRemainingMs = 0;
+          sb.switchSprite.setTexture("switch-off");
+          sb.bridgeTiles.forEach((tile) => {
+            tile.setAlpha(0.18);
+            const body = tile.body as Phaser.Physics.Arcade.StaticBody;
+            body.enable = false;
+          });
+        } else if (sb.activeRemainingMs <= 1000) {
+          // Clear warning blink in final 1 second before fading out
+          const blink = Math.floor(sb.activeRemainingMs / 110) % 2 === 0;
+          sb.bridgeTiles.forEach((tile) => {
+            tile.setAlpha(blink ? 0.92 : 0.35);
+          });
+        }
+      }
+    }
+  }
+
+  private updateCheckpoints(): void {
+    for (const cp of this.checkpointEntities) {
+      if (cp.activated) continue;
+      if (
+        Math.abs(this.player.x - cp.x) <= 56 &&
+        Math.abs(this.player.y - (GROUND_TOP_Y - 54)) <= 100
+      ) {
+        cp.activated = true;
+        cp.sprite.setAlpha(1).clearTint();
+
+        const glow = this.add
+          .image(cp.x, GROUND_TOP_Y - 124, "glow-lantern")
+          .setDepth(DEPTH_OBSTACLE_GATE - 0.3)
+          .setAlpha(0.8)
+          .setScale(1.15);
+        cp.glow = glow;
+
+        this.tweens.add({
+          targets: glow,
+          alpha: { from: 0.55, to: 0.95 },
+          scale: { from: 1.0, to: 1.28 },
+          duration: 1100,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.easeInOut",
+        });
+
+        this.respawnX = cp.x;
+        this.respawnY = GROUND_TOP_Y - 62;
+
+        playCheckpoint();
+        this.goldEmitter.emitParticleAt(cp.x, GROUND_TOP_Y - 110, 18);
+
+        const cpText = this.add
+          .text(cp.x, GROUND_TOP_Y - 160, "CHECKPOINT", {
+            fontFamily: "Silkscreen, monospace",
+            fontSize: "11px",
+            color: "#081915",
+            backgroundColor: "#D5A64A",
+            padding: { x: 7, y: 3 },
+          })
+          .setOrigin(0.5)
+          .setDepth(DEPTH_PARTICLES_TEXT);
+
+        this.tweens.add({
+          targets: cpText,
+          y: GROUND_TOP_Y - 196,
+          alpha: 0,
+          duration: 1100,
+          ease: "Quad.easeOut",
+          onComplete: () => cpText.destroy(),
+        });
+      }
+    }
   }
 
   private emitHudUpdate(statusMessage?: string): void {
@@ -1422,27 +1969,28 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    const clampedDelta = Math.min(delta, 50);
+    const dtSec = clampedDelta / 1000;
+
+    // Update dynamic level mechanics & checkpoints
+    this.updateMovingPlatforms(dtSec);
+    this.updateVerticalLifts(dtSec);
+    this.updateCrumblingPlatforms(clampedDelta);
+    this.updateSwitchBridges(clampedDelta);
+    this.updateCheckpoints();
+
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const onGround = body.blocked.down || body.touching.down;
 
     if (onGround) {
-      this.coyoteTimerMs = 110;
-      const tileIndex = Math.floor(this.player.x / TILE_SIZE);
-      if (!this.isGapTile(tileIndex) && !this.isGapTile(tileIndex - 1)) {
-        this.lastSafeX = Phaser.Math.Clamp(
-          this.player.x,
-          80,
-          this.layout.gateX - 180
-        );
-        this.lastSafeY = Math.min(this.player.y, GROUND_TOP_Y - 70);
-      }
+      this.coyoteTimerMs = COYOTE_TIME_MS;
 
       if (!this.wasOnGround) {
         this.playSquashStretch(1.06, 0.94);
         this.dustEmitter.emitParticleAt(this.player.x, body.bottom, 5);
       }
     } else {
-      this.coyoteTimerMs = Math.max(0, this.coyoteTimerMs - delta);
+      this.coyoteTimerMs = Math.max(0, this.coyoteTimerMs - clampedDelta);
     }
     this.wasOnGround = onGround;
 
@@ -1470,9 +2018,16 @@ export class GameScene extends Phaser.Scene {
       Phaser.Input.Keyboard.JustDown(this.keySpace) ||
       touchJumpJustPressed;
 
-    if (jumpPressed && this.coyoteTimerMs > 0) {
+    if (jumpPressed) {
+      this.jumpBufferTimerMs = JUMP_BUFFER_MS;
+    } else {
+      this.jumpBufferTimerMs = Math.max(0, this.jumpBufferTimerMs - clampedDelta);
+    }
+
+    if (this.jumpBufferTimerMs > 0 && this.coyoteTimerMs > 0) {
       body.setVelocityY(PLAYER_JUMP_VELOCITY);
       this.coyoteTimerMs = 0;
+      this.jumpBufferTimerMs = 0;
       playJump();
       this.playSquashStretch(0.94, 1.06);
       this.dustEmitter.emitParticleAt(this.player.x, body.bottom, 7);
@@ -1498,18 +2053,46 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Show gate direction hint once 3/3 items are collected
-    const distToGate = Math.abs(this.player.x - this.gate.x);
+    // Dynamic bidirectional Knowledge Gate direction indicator (auto-hides within 350px)
+    const deltaGate = this.gate.x - this.player.x;
     if (this.gateHintBadge) {
       const allItemsFound =
         this.collectedItemIds.size >= this.levelData.artifacts.length;
-      this.gateHintBadge.setVisible(allItemsFound && distToGate >= 280);
+      if (allItemsFound && Math.abs(deltaGate) >= 350) {
+        if (deltaGate > 0) {
+          this.gateHintBadge
+            .setText("MENUJU KNOWLEDGE GATE ->")
+            .setOrigin(1, 0.5)
+            .setX(this.scale.width - 24)
+            .setVisible(true);
+        } else {
+          this.gateHintBadge
+            .setText("<- KEMBALI KE KNOWLEDGE GATE")
+            .setOrigin(0, 0.5)
+            .setX(24)
+            .setVisible(true);
+        }
+      } else {
+        this.gateHintBadge.setVisible(false);
+      }
+    }
+
+    // Emit mini journey progress percentage (0..100) only when changed
+    const span = Math.max(1, this.layout.gateX - 120);
+    const pct = Phaser.Math.Clamp(
+      Math.round(((this.player.x - 120) / span) * 100),
+      0,
+      100
+    );
+    if (pct !== this.lastEmittedProgress) {
+      this.lastEmittedProgress = pct;
+      gameEvents.emit("PROGRESS_UPDATE", { percent: pct });
     }
 
     this.bgTile.tilePositionX = this.cameras.main.scrollX * 0.25;
 
     if (this.player.y > GAME_HEIGHT + 60) {
-      this.loseLife("Terjatuh ke celah! Kembali ke posisi aman.");
+      this.loseLife("Terjatuh ke celah! Kembali ke checkpoint terakhir.");
     }
   }
 }

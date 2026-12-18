@@ -41,13 +41,13 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 [@media(max-height:500px)]:p-1.5"
       role="dialog"
       aria-modal="true"
       aria-label="Pengaturan Game"
     >
-      <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden">
-        <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">
+      <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden [@media(max-height:500px)]:max-h-[96dvh]">
+        <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
           <div className="flex items-center gap-2">
             <Settings className="h-4 w-4 text-[#D5A64A]" />
             <h2 className="font-pixel text-xs text-[#D5A64A] sm:text-sm">
@@ -58,13 +58,13 @@ export function SettingsModal({
             type="button"
             onClick={handleClose}
             aria-label="Tutup Pengaturan"
-            className="pixel-btn pixel-btn-brown p-1.5"
+            className="pixel-btn pixel-btn-brown p-1.5 [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:p-0"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4 [@media(max-height:500px)]:h-3.5 [@media(max-height:500px)]:w-3.5" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5 [@media(max-height:500px)]:space-y-2.5 [@media(max-height:500px)]:p-3">
           {/* SFX Toggle */}
           <div className="flex items-center justify-between border-2 border-[#704B35]/40 bg-white/60 p-4">
             <div>
@@ -147,11 +147,11 @@ export function SettingsModal({
           </div>
         </div>
 
-        <div className="border-t-2 border-[#704B35]/30 bg-[#E8D9B7] px-5 py-3">
+        <div className="shrink-0 border-t-2 border-[#704B35]/30 bg-[#E8D9B7] px-5 py-3 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
           <button
             type="button"
             onClick={handleClose}
-            className="pixel-btn pixel-btn-emerald w-full px-4 py-2.5 font-pixel text-xs"
+            className="pixel-btn pixel-btn-emerald w-full px-4 py-2.5 font-pixel text-xs [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
           >
             TUTUP
           </button>

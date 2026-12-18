@@ -100,25 +100,28 @@ export function StudyBookModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 [@media(max-height:500px)]:p-1.5"
       role="dialog"
       aria-modal="true"
       aria-label={`Kitab Materi Bab ${levelData.id}`}
     >
-      <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden">
-        {/* Sticky Header */}
-        <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-4 py-3 text-[#E8D9B7] sm:px-6">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 font-pixel text-[10px] text-[#D5A64A]">
-                <BookOpen className="h-3.5 w-3.5" />
-                KITAB MATERI &bull; BAB {levelData.id}
+      <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden [@media(max-height:500px)]:h-[96dvh] [@media(max-height:500px)]:max-h-[96dvh]">
+        {/* Sticky Header (1 slim line on short landscape screens) */}
+        <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-4 py-3 text-[#E8D9B7] sm:px-6 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
+          <div className="min-w-0 flex-1 [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:gap-2">
+            <div className="flex flex-wrap items-center gap-2 [@media(max-height:500px)]:shrink-0">
+              <span className="inline-flex items-center gap-1.5 font-pixel text-[10px] text-[#D5A64A] [@media(max-height:500px)]:border [@media(max-height:500px)]:border-[#D5A64A]/60 [@media(max-height:500px)]:bg-[#0B231E] [@media(max-height:500px)]:px-1.5 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[9px]">
+                <BookOpen className="h-3.5 w-3.5 [@media(max-height:500px)]:hidden" />
+                <span className="[@media(max-height:500px)]:hidden">
+                  KITAB MATERI &bull;{" "}
+                </span>
+                BAB {levelData.id}
               </span>
-              <span className="border border-[#D5A64A]/50 bg-[#0B231E] px-2 py-0.5 font-pixel text-[9px] text-[#E8D9B7]">
+              <span className="border border-[#D5A64A]/50 bg-[#0B231E] px-2 py-0.5 font-pixel text-[9px] text-[#E8D9B7] [@media(max-height:500px)]:hidden">
                 {levelData.era}
               </span>
             </div>
-            <h2 className="mt-1 truncate text-base font-extrabold text-white sm:text-lg">
+            <h2 className="mt-1 truncate text-base font-extrabold text-white sm:text-lg [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:text-xs sm:[@media(max-height:500px)]:text-sm">
               {levelData.title}
             </h2>
           </div>
@@ -127,77 +130,84 @@ export function StudyBookModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup Kitab Materi"
-            className="pixel-btn pixel-btn-brown ml-3 shrink-0 p-2"
+            className="pixel-btn pixel-btn-brown ml-3 shrink-0 p-2 [@media(max-height:500px)]:ml-2 [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:p-0"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4 [@media(max-height:500px)]:h-3.5 [@media(max-height:500px)]:w-3.5" />
           </button>
         </div>
 
-        {/* Optional 5-Chapter Library Switcher */}
-        {allowChapterSwitch && onSelectChapter && (
-          <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b-2 border-[#4a2f1d] bg-[#0B231E] px-4 py-2 sm:px-6">
-            <span className="mr-1 shrink-0 font-pixel text-[9px] text-[#E8D9B7]/75">
-              PILIH BAB:
-            </span>
-            {ALL_LEVELS.map((lvl) => {
-              const isCurrent = lvl.id === levelData.id;
-              const isCompleted = completedLevels.includes(lvl.id);
+        {/* Middle Wrapper: sticky bars on Desktop, unified scroll container on Mobile Landscape (max-height: 500px) */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F6EFE0] [@media(max-height:500px)]:block [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:overscroll-contain">
+          {/* Optional 5-Chapter Library Switcher */}
+          {allowChapterSwitch && onSelectChapter && (
+            <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b-2 border-[#4a2f1d] bg-[#0B231E] px-4 py-2 sm:px-6 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1">
+              <span className="mr-1 shrink-0 font-pixel text-[9px] text-[#E8D9B7]/75 [@media(max-height:500px)]:text-[8px]">
+                PILIH BAB:
+              </span>
+              {ALL_LEVELS.map((lvl) => {
+                const isCurrent = lvl.id === levelData.id;
+                const isCompleted = completedLevels.includes(lvl.id);
+                return (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectChapter(lvl);
+                      setActiveTabId("overview");
+                    }}
+                    className={`pixel-btn shrink-0 gap-1 px-2.5 py-1 font-pixel text-[9px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[8px] ${
+                      isCurrent ? "pixel-btn-gold" : "pixel-btn-navy"
+                    }`}
+                  >
+                    <span>BAB {lvl.id}</span>
+                    {isCompleted && (
+                      <Check
+                        className={`h-3 w-3 ${
+                          isCurrent ? "text-[#123B32]" : "text-emerald-300"
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 6-Tab Bar (Sticky on Desktop, scrolls smoothly with content on Short Landscape Screens) */}
+          <div className="flex shrink-0 gap-1.5 overflow-x-auto border-b-2 border-[#704B35]/35 bg-[#DFCFA8] px-4 py-2 sm:px-6 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1">
+            {tabs.map((tab) => {
+              const isActive = tab.id === activeTabId;
               return (
                 <button
-                  key={lvl.id}
+                  key={tab.id}
                   type="button"
-                  onClick={() => {
-                    onSelectChapter(lvl);
-                    setActiveTabId("overview");
-                  }}
-                  className={`pixel-btn shrink-0 gap-1 px-2.5 py-1 font-pixel text-[9px] ${
-                    isCurrent ? "pixel-btn-gold" : "pixel-btn-navy"
+                  onClick={() => setActiveTabId(tab.id)}
+                  className={`pixel-btn shrink-0 px-3 py-1.5 font-pixel text-[9px] sm:text-[10px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px] ${
+                    isActive ? "pixel-btn-gold" : "pixel-btn-emerald"
                   }`}
                 >
-                  <span>BAB {lvl.id}</span>
-                  {isCompleted && (
-                    <Check
-                      className={`h-3 w-3 ${
-                        isCurrent ? "text-[#123B32]" : "text-emerald-300"
-                      }`}
-                    />
-                  )}
+                  {tab.label}
                 </button>
               );
             })}
           </div>
-        )}
 
-        {/* Sticky 5-Tab Bar */}
-        <div className="flex shrink-0 gap-1.5 overflow-x-auto border-b-2 border-[#704B35]/35 bg-[#DFCFA8] px-4 py-2 sm:px-6">
-          {tabs.map((tab) => {
-            const isActive = tab.id === activeTabId;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTabId(tab.id)}
-                className={`pixel-btn shrink-0 px-3 py-1.5 font-pixel text-[9px] sm:text-[10px] ${
-                  isActive ? "pixel-btn-gold" : "pixel-btn-emerald"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Scrollable Book Content */}
-        <div className="flex-1 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6">
-          {activeTabId === "overview" && (
-            <div className="space-y-5">
-              {/* Intro Narrative */}
-              <section className="border-2 border-[#704B35]/40 bg-[#E8D9B7]/65 p-4">
-                <div className="flex items-center gap-2 font-pixel text-[10px] text-[#123B32]">
-                  <Compass className="h-4 w-4 text-[#704B35]" />
-                  PENGANTAR BAB {levelData.id}
-                </div>
-                <p className="mt-2 text-sm leading-relaxed sm:text-base">
+          {/* Scrollable Book Content */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6 [@media(max-height:500px)]:overflow-visible [@media(max-height:500px)]:p-2.5 [@media(max-height:500px)]:text-[13px]">
+            {activeTabId === "overview" && (
+              <div className="space-y-5 [@media(max-height:500px)]:space-y-3">
+                {/* Intro Narrative */}
+                <section className="border-2 border-[#704B35]/40 bg-[#E8D9B7]/65 p-4 [@media(max-height:500px)]:p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-pixel text-[10px] text-[#123B32]">
+                      <Compass className="h-4 w-4 text-[#704B35]" />
+                      PENGANTAR BAB {levelData.id}
+                    </div>
+                    <span className="hidden border border-[#704B35]/40 bg-[#F6EFE0] px-2 py-0.5 text-[10px] font-bold text-[#704B35] [@media(max-height:500px)]:inline-block">
+                      {levelData.era}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed sm:text-base [@media(max-height:500px)]:mt-1.5 [@media(max-height:500px)]:text-[13px]">
                   {levelData.introText}
                 </p>
               </section>
@@ -454,16 +464,17 @@ export function StudyBookModal({
               </div>
             </div>
           )}
+          </div>
         </div>
 
         {/* Sticky Footer Navigation */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-4 py-3 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-4 py-3 sm:px-6 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
           <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={activeIndex === 0}
               onClick={handlePrev}
-              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px]"
+              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px] [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               SEBELUMNYA
@@ -472,7 +483,7 @@ export function StudyBookModal({
               type="button"
               disabled={activeIndex + 1 >= tabs.length}
               onClick={handleNext}
-              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px]"
+              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px] [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
             >
               BERIKUTNYA
               <ChevronRight className="h-3.5 w-3.5" />
@@ -484,7 +495,7 @@ export function StudyBookModal({
               <button
                 type="button"
                 onClick={actionButton.onClick}
-                className="pixel-btn pixel-btn-gold px-4 py-2 font-pixel text-[10px]"
+                className="pixel-btn pixel-btn-gold px-4 py-2 font-pixel text-[10px] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
               >
                 {actionButton.label}
               </button>
@@ -492,7 +503,7 @@ export function StudyBookModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="pixel-btn pixel-btn-gold px-4 py-2 font-pixel text-[10px]"
+                className="pixel-btn pixel-btn-gold px-4 py-2 font-pixel text-[10px] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
               >
                 TUTUP KITAB
               </button>

@@ -95,6 +95,7 @@ export function GameCanvas({
     totalNpcs: levelData.npcs.length,
   });
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
+  const [journeyPercent, setJourneyPercent] = useState(0);
   const [gateToast, setGateToast] = useState<string | null>(null);
   const [showTouchControls, setShowTouchControls] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -146,9 +147,13 @@ export function GameCanvas({
       totalNpcs: levelData.npcs.length,
     });
     setNearby(null);
+    setJourneyPercent(0);
 
     const unsubHud = gameEvents.on("HUD_UPDATE", (payload) => {
       setHud(payload);
+    });
+    const unsubProgress = gameEvents.on("PROGRESS_UPDATE", ({ percent }) => {
+      setJourneyPercent(percent);
     });
     const unsubNearby = gameEvents.on("NEARBY_INTERACTABLE", (item) => {
       setNearby(item);
@@ -175,6 +180,7 @@ export function GameCanvas({
 
     return () => {
       unsubHud();
+      unsubProgress();
       unsubNearby();
       unsubGateHint();
       unsubSceneReady();
@@ -226,68 +232,86 @@ export function GameCanvas({
     <div className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#081915]">
       {/* Floating Retro HUD */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-2.5 sm:p-4">
-        {/* Top-Left HUD Panel: Bab + Hearts + Artefak X/3 + Cendekiawan X/2 */}
-        <div className="pointer-events-auto pixel-panel flex flex-wrap items-center gap-2.5 px-3 py-2 sm:gap-3">
-          <div className="border-r border-[#D5A64A]/35 pr-2.5">
-            <p className="font-pixel text-[9px] text-[#D5A64A]">
-              BAB {levelData.id}
-            </p>
-            <p className="font-pixel text-[10px] text-[#E8D9B7]">
-              {levelData.shortLabel}
-            </p>
-          </div>
+        {/* Top-Left HUD Panel: Bab + Hearts + Artefak X/3 + Cendekiawan X/2 + Mini Progress Bar */}
+        <div className="pointer-events-auto pixel-panel flex flex-col gap-1.5 px-3 py-2 [@media(max-height:500px)]:gap-1 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1.5">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="border-r border-[#D5A64A]/35 pr-2.5">
+              <p className="font-pixel text-[9px] text-[#D5A64A]">
+                BAB {levelData.id}
+              </p>
+              <p className="font-pixel text-[10px] text-[#E8D9B7]">
+                {levelData.shortLabel}
+              </p>
+            </div>
 
-          {/* Hearts */}
-          <div
-            className="flex items-center gap-1"
-            aria-label={`Sisa nyawa ${hud.lives} dari ${hud.maxLives}`}
-          >
-            {Array.from({ length: hud.maxLives }).map((_, idx) => {
-              const active = idx < hud.lives;
-              return (
-                <Heart
-                  key={idx}
-                  className={`h-4 w-4 transition ${
-                    active
-                      ? "fill-rose-500 text-rose-400 drop-shadow-[0_1px_0_#081915]"
-                      : "fill-[#081915] text-[#E8D9B7]/25"
-                  }`}
-                />
-              );
-            })}
-          </div>
-
-          {/* Artefak X/3 */}
-          <div className="flex items-center gap-1.5 border-l border-[#D5A64A]/35 pl-2.5">
-            <ScrollText className="h-3.5 w-3.5 text-[#D5A64A]" />
-            <div className="hidden items-center gap-1 sm:flex">
-              {Array.from({ length: hud.totalItems }).map((_, idx) => {
-                const filled = idx < hud.collectedItemIds.length;
+            {/* Hearts */}
+            <div
+              className="flex items-center gap-1"
+              aria-label={`Sisa nyawa ${hud.lives} dari ${hud.maxLives}`}
+            >
+              {Array.from({ length: hud.maxLives }).map((_, idx) => {
+                const active = idx < hud.lives;
                 return (
-                  <span
+                  <Heart
                     key={idx}
-                    className={`h-2.5 w-2.5 border border-[#081915] transition ${
-                      filled
-                        ? "bg-[#D5A64A] shadow-[0_0_6px_rgba(213,166,74,0.85)]"
-                        : "bg-[#081915]/70"
+                    className={`h-4 w-4 transition ${
+                      active
+                        ? "fill-rose-500 text-rose-400 drop-shadow-[0_1px_0_#081915]"
+                        : "fill-[#081915] text-[#E8D9B7]/25"
                     }`}
                   />
                 );
               })}
             </div>
-            <span className="font-pixel text-[10px] text-[#D5A64A]">
-              {hud.collectedItemIds.length}/{hud.totalItems}
-            </span>
+
+            {/* Artefak X/3 */}
+            <div className="flex items-center gap-1.5 border-l border-[#D5A64A]/35 pl-2.5">
+              <ScrollText className="h-3.5 w-3.5 text-[#D5A64A]" />
+              <div className="hidden items-center gap-1 sm:flex">
+                {Array.from({ length: hud.totalItems }).map((_, idx) => {
+                  const filled = idx < hud.collectedItemIds.length;
+                  return (
+                    <span
+                      key={idx}
+                      className={`h-2.5 w-2.5 border border-[#081915] transition ${
+                        filled
+                          ? "bg-[#D5A64A] shadow-[0_0_6px_rgba(213,166,74,0.85)]"
+                          : "bg-[#081915]/70"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <span className="font-pixel text-[10px] text-[#D5A64A]">
+                {hud.collectedItemIds.length}/{hud.totalItems}
+              </span>
+            </div>
+
+            {/* Cendekiawan X/2 */}
+            <div
+              className="flex items-center gap-1.5 border-l border-[#D5A64A]/35 pl-2.5"
+              title="Cendekiawan yang sudah diajak berdialog"
+            >
+              <Users className="h-3.5 w-3.5 text-[#D5A64A]" />
+              <span className="font-pixel text-[10px] text-[#E8D9B7]">
+                {hud.talkedNpcIds.length}/{hud.totalNpcs}
+              </span>
+            </div>
           </div>
 
-          {/* Cendekiawan X/2 */}
+          {/* Slim Journey Progress Bar (0% - 100%) */}
           <div
-            className="flex items-center gap-1.5 border-l border-[#D5A64A]/35 pl-2.5"
-            title="Cendekiawan yang sudah diajak berdialog"
+            className="flex items-center gap-2"
+            title={`Progres perjalanan menuju Knowledge Gate: ${journeyPercent}%`}
           >
-            <Users className="h-3.5 w-3.5 text-[#D5A64A]" />
-            <span className="font-pixel text-[10px] text-[#E8D9B7]">
-              {hud.talkedNpcIds.length}/{hud.totalNpcs}
+            <div className="h-1.5 flex-1 overflow-hidden border border-[#081915] bg-[#081915]/80">
+              <div
+                className="h-full bg-gradient-to-r from-[#B8872E] via-[#D5A64A] to-[#F7DC88] transition-[width] duration-150"
+                style={{ width: `${journeyPercent}%` }}
+              />
+            </div>
+            <span className="shrink-0 font-pixel text-[8px] leading-none text-[#D5A64A]">
+              {journeyPercent}%
             </span>
           </div>
         </div>

@@ -158,14 +158,14 @@ export function NpcDialogModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-3 sm:p-6 [@media(max-height:500px)]:items-center [@media(max-height:500px)]:p-2"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-3 sm:p-6 [@media(max-height:500px)]:items-end [@media(max-height:500px)]:p-1.5"
       role="dialog"
       aria-modal="true"
       aria-label={`Dialog dengan ${npc.name}`}
     >
-      <div className="pixel-panel flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden">
+      <div className="pixel-panel flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden [@media(max-height:500px)]:max-h-[82dvh]">
         {/* Header Bar */}
-        <div className="flex shrink-0 items-center justify-between border-b-2 border-[#D5A64A]/40 bg-[#0B231E] px-4 py-2.5 [@media(max-height:500px)]:py-1.5">
+        <div className="flex shrink-0 items-center justify-between border-b-2 border-[#D5A64A]/40 bg-[#0B231E] px-4 py-2.5 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="font-pixel text-[10px] text-[#D5A64A]">
               {isCurrentLinePlayer ? "PETUALANG" : npc.name.toUpperCase()}
@@ -203,7 +203,7 @@ export function NpcDialogModal({
         </div>
 
         {/* Body */}
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-4 text-[#2B1D12] sm:flex-row sm:p-5 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:p-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-4 text-[#2B1D12] sm:flex-row sm:p-5 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:p-2.5">
           {/* Dynamic Speaker Portrait (Switches between Player and NPC) */}
           <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-center sm:gap-1.5 [@media(max-height:500px)]:flex-col [@media(max-height:500px)]:gap-1">
             <div
@@ -247,7 +247,7 @@ export function NpcDialogModal({
                     ? "PETUALANG (KAMU):"
                     : `${npc.name.toUpperCase()}:`}
                 </p>
-                <p className="mt-1.5 text-sm leading-relaxed sm:text-base [@media(max-height:500px)]:text-xs [@media(max-height:500px)]:leading-relaxed">
+                <p className="mt-1.5 text-sm leading-relaxed sm:text-base [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-[13px] [@media(max-height:500px)]:leading-snug">
                   {currentTurn.text}
                 </p>
               </div>
@@ -334,12 +334,12 @@ export function NpcDialogModal({
         </div>
 
         {/* Footer Controls */}
-        <div className="flex shrink-0 items-center justify-between border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-4 py-2.5 [@media(max-height:500px)]:py-1.5">
+        <div className="flex shrink-0 items-center justify-between border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-4 py-2.5 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
           <button
             type="button"
             disabled={phase === "dialogue" && turnIndex === 0}
             onClick={handleBack}
-            className="pixel-btn pixel-btn-emerald gap-1 px-3 py-1.5 font-pixel text-[10px]"
+            className="pixel-btn pixel-btn-emerald gap-1 px-3 py-1.5 font-pixel text-[10px] [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             KEMBALI
@@ -349,7 +349,7 @@ export function NpcDialogModal({
             type="button"
             disabled={phase === "reflection" && !selectedChoice}
             onClick={handleNext}
-            className="pixel-btn pixel-btn-gold gap-1 px-4 py-1.5 font-pixel text-[10px]"
+            className="pixel-btn pixel-btn-gold gap-1 px-4 py-1.5 font-pixel text-[10px] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
           >
             <span>
               {phase === "closing" ? "SELESAI BERDIALOG" : "LANJUT"}

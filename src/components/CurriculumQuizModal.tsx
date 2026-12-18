@@ -104,19 +104,19 @@ export function CurriculumQuizModal({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 [@media(max-height:500px)]:p-1.5"
         role="dialog"
         aria-modal="true"
         aria-label={`Hasil Kuis Level ${levelData.id}`}
       >
-        <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden">
-          {/* Sticky Header */}
-          <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">
-            <div>
-              <p className="font-pixel text-[10px] text-[#D5A64A]">
-                HASIL KNOWLEDGE GATE &bull; BAB {levelData.id}
+        <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden [@media(max-height:500px)]:h-[96dvh] [@media(max-height:500px)]:max-h-[96dvh]">
+          {/* Sticky Header (1 slim line on short landscape) */}
+          <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
+            <div className="min-w-0 [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:gap-2">
+              <p className="font-pixel text-[10px] text-[#D5A64A] [@media(max-height:500px)]:text-[9px]">
+                HASIL BAB {levelData.id}
               </p>
-              <h2 className="mt-1 font-pixel text-sm text-white sm:text-base">
+              <h2 className="mt-1 truncate font-pixel text-sm text-white sm:text-base [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:text-xs">
                 {passed ? "GERBANG TERBUKA!" : "PERLU PENGUATAN MATERI"}
               </h2>
             </div>
@@ -124,14 +124,14 @@ export function CurriculumQuizModal({
               type="button"
               onClick={onClose}
               aria-label="Tutup Hasil Kuis"
-              className="pixel-btn pixel-btn-brown p-1.5"
+              className="pixel-btn pixel-btn-brown ml-2 shrink-0 p-1.5 [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:p-0"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4 [@media(max-height:500px)]:h-3.5 [@media(max-height:500px)]:w-3.5" />
             </button>
           </div>
 
           {/* Scrollable Diagnostic Body */}
-          <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12]">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] [@media(max-height:500px)]:space-y-2.5 [@media(max-height:500px)]:p-2.5">
             <div className="flex flex-col items-center border-2 border-[#704B35]/35 bg-white/80 p-4 text-center sm:flex-row sm:text-left">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center border-3 border-[#081915] bg-[#123B32] text-[#D5A64A] shadow-[inset_0_0_0_2px_#D5A64A]">
                 <Award className="h-8 w-8" />
@@ -198,7 +198,7 @@ export function CurriculumQuizModal({
           </div>
 
           {/* Sticky Footer */}
-          <div className="flex shrink-0 flex-col gap-2.5 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-5 py-3.5 sm:flex-row">
+          <div className="flex shrink-0 flex-col gap-2.5 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-5 py-3.5 sm:flex-row [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
             {passed ? (
               <>
                 <button
@@ -250,30 +250,30 @@ export function CurriculumQuizModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 [@media(max-height:500px)]:p-1.5"
       role="dialog"
       aria-modal="true"
       aria-label={`Kuis Knowledge Gate Bab ${levelData.id}`}
     >
-      <div className="pixel-panel-parchment flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden">
-        {/* Sticky Quiz Header */}
-        <div className="shrink-0 border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">
+      <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden [@media(max-height:500px)]:h-[96dvh] [@media(max-height:500px)]:max-h-[96dvh]">
+        {/* Sticky Quiz Header (1 compact row + slim progress bar on short screens) */}
+        <div className="shrink-0 border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-pixel text-[10px] text-[#D5A64A]">
-              SOAL {currentIndex + 1} DARI {questions.length}
+            <span className="font-pixel text-[10px] text-[#D5A64A] [@media(max-height:500px)]:text-[9px]">
+              SOAL {currentIndex + 1} / {questions.length}
             </span>
-            <div className="flex items-center gap-2">
-              <span className="border-2 border-[#081915] bg-[#704B35] px-2 py-0.5 font-pixel text-[9px] text-[#E8D9B7]">
+            <div className="flex items-center gap-1.5">
+              <span className="border-2 border-[#081915] bg-[#704B35] px-2 py-0.5 font-pixel text-[9px] text-[#E8D9B7] [@media(max-height:500px)]:px-1.5 [@media(max-height:500px)]:text-[8px]">
                 {currentQuestion.topicTag}
               </span>
-              <span className="border-2 border-[#081915] bg-[#27364C] px-2 py-0.5 font-pixel text-[9px] text-[#D5A64A]">
+              <span className="border-2 border-[#081915] bg-[#27364C] px-2 py-0.5 font-pixel text-[9px] text-[#D5A64A] [@media(max-height:500px)]:px-1.5 [@media(max-height:500px)]:text-[8px]">
                 {TYPE_LABEL[currentQuestion.type]}
               </span>
             </div>
           </div>
 
           {/* 16-bit Progress Bar */}
-          <div className="mt-2.5 h-3 w-full border-2 border-[#081915] bg-[#081915]/80 p-0.5">
+          <div className="mt-2.5 h-3 w-full border-2 border-[#081915] bg-[#081915]/80 p-0.5 [@media(max-height:500px)]:mt-1.5 [@media(max-height:500px)]:h-2">
             <div
               className="h-full bg-[#D5A64A] transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
@@ -281,13 +281,13 @@ export function CurriculumQuizModal({
           </div>
         </div>
 
-        {/* Scrollable Question & Options */}
-        <div className="flex-1 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12]">
-          <h2 className="text-base font-bold leading-relaxed text-[#123B32] sm:text-lg">
+        {/* Scrollable Question & Options (2-column A-D grid on short landscape screens) */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] [@media(max-height:500px)]:p-2.5">
+          <h2 className="text-base font-bold leading-relaxed text-[#123B32] sm:text-lg [@media(max-height:500px)]:text-xs sm:[@media(max-height:500px)]:text-sm [@media(max-height:500px)]:leading-snug">
             {currentQuestion.question}
           </h2>
 
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-4 space-y-2.5 [@media(max-height:500px)]:mt-2 [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-2 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:space-y-0">
             {currentQuestion.options.map((option, idx) => {
               const isSelected = selectedOption === idx;
               const isRightAnswer = idx === currentQuestion.correctIndex;
@@ -312,20 +312,20 @@ export function CurriculumQuizModal({
                   type="button"
                   disabled={hasAnswered}
                   onClick={() => handleSelectOption(idx)}
-                  className={`pixel-btn w-full justify-between gap-3 px-4 py-3 text-left text-sm leading-relaxed sm:text-base ${btnStyle}`}
+                  className={`pixel-btn w-full justify-between gap-3 px-4 py-3 text-left text-sm leading-relaxed sm:text-base [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-xs [@media(max-height:500px)]:leading-snug ${btnStyle}`}
                 >
-                  <span className="flex items-start gap-2.5">
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center border border-[#081915] bg-[#123B32] font-pixel text-[10px] text-[#D5A64A]">
+                  <span className="flex items-start gap-2.5 [@media(max-height:500px)]:gap-2">
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center border border-[#081915] bg-[#123B32] font-pixel text-[10px] text-[#D5A64A] [@media(max-height:500px)]:h-4 [@media(max-height:500px)]:w-4 [@media(max-height:500px)]:text-[9px]">
                       {String.fromCharCode(65 + idx)}
                     </span>
                     <span>{option}</span>
                   </span>
 
                   {hasAnswered && isRightAnswer && (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-800" />
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-800 [@media(max-height:500px)]:h-4 [@media(max-height:500px)]:w-4" />
                   )}
                   {hasAnswered && isSelected && !isRightAnswer && (
-                    <XCircle className="h-5 w-5 shrink-0 text-rose-800" />
+                    <XCircle className="h-5 w-5 shrink-0 text-rose-800 [@media(max-height:500px)]:h-4 [@media(max-height:500px)]:w-4" />
                   )}
                 </button>
               );
@@ -334,27 +334,29 @@ export function CurriculumQuizModal({
 
           {hasAnswered && (
             <div
-              className={`mt-5 border-3 border-[#081915] border-l-[6px] p-4 text-sm leading-relaxed shadow-[0_4px_0_#081915] sm:text-base ${
+              className={`mt-5 border-3 border-[#081915] border-l-[6px] p-4 text-sm leading-relaxed shadow-[0_4px_0_#081915] sm:text-base [@media(max-height:500px)]:mt-2.5 [@media(max-height:500px)]:p-2.5 [@media(max-height:500px)]:text-xs ${
                 isCorrect
                   ? "border-l-emerald-500 bg-[#123B32] text-[#E8D9B7]"
                   : "border-l-rose-500 bg-[#27364C] text-[#E8D9B7]"
               }`}
             >
-              <p className="font-pixel text-[10px] text-[#D5A64A]">
+              <p className="font-pixel text-[10px] text-[#D5A64A] [@media(max-height:500px)]:text-[9px]">
                 {isCorrect ? "JAWABAN TEPAT! (+20 POIN)" : "KURANG TEPAT"}
               </p>
-              <p className="mt-1.5">{currentQuestion.explanation}</p>
+              <p className="mt-1.5 [@media(max-height:500px)]:mt-1">
+                {currentQuestion.explanation}
+              </p>
             </div>
           )}
         </div>
 
         {/* Sticky Footer */}
-        <div className="shrink-0 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-5 py-3.5">
+        <div className="shrink-0 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-5 py-3.5 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
           <button
             type="button"
             disabled={!hasAnswered}
             onClick={handleNext}
-            className="pixel-btn pixel-btn-gold w-full gap-2 px-5 py-3 font-pixel text-xs"
+            className="pixel-btn pixel-btn-gold w-full gap-2 px-5 py-3 font-pixel text-xs [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
           >
             <span>
               {currentIndex + 1 < questions.length

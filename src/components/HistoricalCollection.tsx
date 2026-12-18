@@ -41,19 +41,19 @@ export function HistoricalCollection({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 [@media(max-height:500px)]:p-1.5"
         role="dialog"
         aria-modal="true"
         aria-label="Koleksi Sejarah"
       >
-        <div className="pixel-panel flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden">
-          {/* Sticky Header */}
-          <div className="flex shrink-0 items-center justify-between border-b-2 border-[#D5A64A]/40 bg-[#0B231E] px-5 py-3.5">
-            <div>
-              <p className="font-pixel text-[10px] text-[#D5A64A]">
+        <div className="pixel-panel flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden [@media(max-height:500px)]:h-[96dvh] [@media(max-height:500px)]:max-h-[96dvh]">
+          {/* Sticky Header (1 slim line on short landscape screens) */}
+          <div className="flex shrink-0 items-center justify-between border-b-2 border-[#D5A64A]/40 bg-[#0B231E] px-5 py-3.5 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
+            <div className="min-w-0 [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:gap-2">
+              <p className="font-pixel text-[10px] text-[#D5A64A] [@media(max-height:500px)]:hidden">
                 CODEX PERADABAN ABBASIYAH
               </p>
-              <h2 className="mt-1 font-pixel text-sm text-white sm:text-base">
+              <h2 className="mt-1 font-pixel text-sm text-white sm:text-base [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:text-xs">
                 KOLEKSI SEJARAH ({totalCollected}/15)
               </h2>
             </div>
@@ -65,47 +65,49 @@ export function HistoricalCollection({
                 onClose();
               }}
               aria-label="Tutup Koleksi"
-              className="pixel-btn pixel-btn-brown p-2"
+              className="pixel-btn pixel-btn-brown p-2 [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:p-0"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4 [@media(max-height:500px)]:h-3.5 [@media(max-height:500px)]:w-3.5" />
             </button>
           </div>
 
-          {/* Sticky Level Filter Tabs */}
-          <div className="flex shrink-0 gap-1.5 overflow-x-auto border-b-2 border-[#D5A64A]/25 bg-[#0F3129] px-4 py-2.5 sm:px-5">
-            <button
-              type="button"
-              onClick={() => setFilterLevel("all")}
-              className={`pixel-btn shrink-0 px-3 py-1.5 font-pixel text-[9px] ${
-                filterLevel === "all" ? "pixel-btn-gold" : "pixel-btn-emerald"
-              }`}
-            >
-              SEMUA ({totalCollected}/15)
-            </button>
+          {/* Unified Scroll Wrapper on Short Screens (filter bar scrolls away smoothly) */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden [@media(max-height:500px)]:block [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:overscroll-contain">
+            {/* Level Filter Tabs */}
+            <div className="flex shrink-0 gap-1.5 overflow-x-auto border-b-2 border-[#D5A64A]/25 bg-[#0F3129] px-4 py-2.5 sm:px-5 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1">
+              <button
+                type="button"
+                onClick={() => setFilterLevel("all")}
+                className={`pixel-btn shrink-0 px-3 py-1.5 font-pixel text-[9px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[8px] ${
+                  filterLevel === "all" ? "pixel-btn-gold" : "pixel-btn-emerald"
+                }`}
+              >
+                SEMUA ({totalCollected}/15)
+              </button>
 
-            {ALL_LEVELS.map((lvl) => {
-              const lvlCount = lvl.artifacts.filter((a) =>
-                collectedSet.has(a.id)
-              ).length;
-              return (
-                <button
-                  key={lvl.id}
-                  type="button"
-                  onClick={() => setFilterLevel(lvl.id)}
-                  className={`pixel-btn shrink-0 px-3 py-1.5 font-pixel text-[9px] ${
-                    filterLevel === lvl.id
-                      ? "pixel-btn-gold"
-                      : "pixel-btn-emerald"
-                  }`}
-                >
-                  LVL {lvl.id} ({lvlCount}/3)
-                </button>
-              );
-            })}
-          </div>
+              {ALL_LEVELS.map((lvl) => {
+                const lvlCount = lvl.artifacts.filter((a) =>
+                  collectedSet.has(a.id)
+                ).length;
+                return (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    onClick={() => setFilterLevel(lvl.id)}
+                    className={`pixel-btn shrink-0 px-3 py-1.5 font-pixel text-[9px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[8px] ${
+                      filterLevel === lvl.id
+                        ? "pixel-btn-gold"
+                        : "pixel-btn-emerald"
+                    }`}
+                  >
+                    BAB {lvl.id} ({lvlCount}/3)
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* Scrollable 15-Artifact Grid */}
-          <div className="grid flex-1 gap-3.5 overflow-y-auto overscroll-contain p-4 sm:grid-cols-2 md:grid-cols-3 sm:p-5">
+            {/* Scrollable 15-Artifact Grid */}
+            <div className="grid min-h-0 flex-1 gap-3.5 overflow-y-auto overscroll-contain p-4 sm:grid-cols-2 md:grid-cols-3 sm:p-5 [@media(max-height:500px)]:grid-cols-3 sm:[@media(max-height:500px)]:grid-cols-4 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:overflow-visible [@media(max-height:500px)]:p-2.5">
             {filteredArtifacts.map((artifact) => {
               const unlocked = collectedSet.has(artifact.id);
               const levelLabel = getLevelShortLabel(artifact.levelId);
@@ -164,6 +166,7 @@ export function HistoricalCollection({
                 </button>
               );
             })}
+            </div>
           </div>
         </div>
       </div>

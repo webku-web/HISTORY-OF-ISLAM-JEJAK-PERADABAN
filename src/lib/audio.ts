@@ -129,3 +129,13 @@ export function playLevelComplete(): void {
   playTone(783.99, 783.99, 0.1, "triangle", 0.08, 0.18);
   playTone(1046.5, 1046.5, 0.28, "triangle", 0.1, 0.27);
 }
+
+export function playCheckpoint(): void {
+  playTone(440, 440, 0.09, "triangle", 0.07, 0);
+  playTone(659.25, 659.25, 0.14, "triangle", 0.08, 0.08);
+}
+
+export function playSwitch(): void {
+  playTone(392, 587.33, 0.12, "sine", 0.08, 0);
+  playTone(783.99, 783.99, 0.14, "triangle", 0.06, 0.09);
+}

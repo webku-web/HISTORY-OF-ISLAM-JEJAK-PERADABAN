@@ -383,37 +383,37 @@ function GamePageContent() {
 
       {/* 1. Level Intro Modal */}
       {showIntro && isSceneReady && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-3 sm:p-5">
-          <div className="pixel-panel-parchment flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden">
-            <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">
-              <div className="flex items-center gap-2 font-pixel text-xs text-[#D5A64A]">
-                <Compass className="h-4 w-4" />
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-3 sm:p-5 [@media(max-height:500px)]:p-1.5">
+          <div className="pixel-panel-parchment flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden [@media(max-height:500px)]:h-[96dvh] [@media(max-height:500px)]:max-h-[96dvh]">
+            <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
+              <div className="flex items-center gap-2 font-pixel text-xs text-[#D5A64A] [@media(max-height:500px)]:text-[10px]">
+                <Compass className="h-4 w-4 [@media(max-height:500px)]:h-3.5 [@media(max-height:500px)]:w-3.5" />
                 BAB {levelData.id} &bull; {levelData.shortLabel.toUpperCase()}
               </div>
-              <span className="border-2 border-[#081915] bg-[#0B231E] px-2.5 py-0.5 font-pixel text-[9px] text-[#E8D9B7]">
-                {levelData.era}
+              <span className="border-2 border-[#081915] bg-[#0B231E] px-2.5 py-0.5 font-pixel text-[9px] text-[#E8D9B7] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[8px]">
+                {levelData.era.split("(")[0].trim()}
               </span>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto bg-[#F6EFE0] p-5 text-[#2B1D12]">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] [@media(max-height:500px)]:space-y-2.5 [@media(max-height:500px)]:p-2.5">
               <div>
-                <h1 className="text-xl font-extrabold text-[#123B32] sm:text-2xl">
+                <h1 className="text-xl font-extrabold text-[#123B32] sm:text-2xl [@media(max-height:500px)]:text-base">
                   {levelData.title}
                 </h1>
-                <p className="mt-1 text-sm font-bold text-[#704B35]">
+                <p className="mt-1 text-sm font-bold text-[#704B35] [@media(max-height:500px)]:mt-0.5 [@media(max-height:500px)]:text-xs">
                   {levelData.subtitle}
                 </p>
               </div>
 
-              <p className="text-sm leading-relaxed sm:text-base">
+              <p className="text-sm leading-relaxed sm:text-base [@media(max-height:500px)]:text-[13px]">
                 {levelData.introText}
               </p>
 
-              <div className="border-2 border-[#704B35]/35 bg-white/80 p-3.5">
+              <div className="border-2 border-[#704B35]/35 bg-white/80 p-3.5 [@media(max-height:500px)]:p-2.5">
                 <p className="font-pixel text-[9px] text-[#123B32]">
                   TUJUAN PEMBELAJARAN BAB {levelData.id}:
                 </p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed sm:text-sm">
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed sm:text-sm [@media(max-height:500px)]:mt-1.5 [@media(max-height:500px)]:text-xs">
                   {levelData.learningObjectives.slice(0, 4).map((obj) => (
                     <li key={obj}>{obj}</li>
                   ))}
@@ -421,21 +421,21 @@ function GamePageContent() {
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-col gap-2.5 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-5 py-3.5 sm:flex-row">
+            <div className="flex shrink-0 flex-col gap-2.5 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-5 py-3.5 sm:flex-row [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
               <button
                 type="button"
                 onClick={() => handleOpenStudyBook("intro", "overview")}
-                className="pixel-btn pixel-btn-emerald flex-1 gap-2 px-4 py-2.5 font-pixel text-[10px]"
+                className="pixel-btn pixel-btn-emerald flex-1 gap-2 px-4 py-2.5 font-pixel text-[10px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[9px]"
               >
-                <BookOpen className="h-4 w-4 text-[#D5A64A]" />
+                <BookOpen className="h-4 w-4 text-[#D5A64A] [@media(max-height:500px)]:h-3.5 [@media(max-height:500px)]:w-3.5" />
                 BACA KITAB MATERI
               </button>
               <button
                 type="button"
                 onClick={() => setShowIntro(false)}
-                className="pixel-btn pixel-btn-gold flex-1 gap-2 px-4 py-2.5 font-pixel text-[10px]"
+                className="pixel-btn pixel-btn-gold flex-1 gap-2 px-4 py-2.5 font-pixel text-[10px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[9px]"
               >
-                <Play className="h-4 w-4 fill-current" />
+                <Play className="h-4 w-4 fill-current [@media(max-height:500px)]:h-3.5 [@media(max-height:500px)]:w-3.5" />
                 MULAI MENJELAJAH
               </button>
             </div>
@@ -537,40 +537,40 @@ function GamePageContent() {
         !isGameOver &&
         !studyBookOpen &&
         !showCollection && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-            <div className="pixel-panel-parchment w-full max-w-sm p-6 text-center">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 [@media(max-height:500px)]:p-2">
+            <div className="pixel-panel-parchment flex max-h-[96dvh] w-full max-w-sm flex-col overflow-hidden p-6 text-center [@media(max-height:500px)]:p-3.5">
               <p className="font-pixel text-[10px] text-[#704B35]">
                 GAME DIJEDA &bull; BAB {levelData.id}
               </p>
-              <h2 className="mt-2 text-xl font-extrabold text-[#123B32]">
+              <h2 className="mt-2 text-xl font-extrabold text-[#123B32] [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-base">
                 Istirahat Sejenak
               </h2>
 
-              <div className="mt-5 flex flex-col gap-2.5">
+              <div className="mt-5 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain [@media(max-height:500px)]:mt-3 [@media(max-height:500px)]:gap-1.5">
                 <button
                   type="button"
                   onClick={() => setShowPause(false)}
-                  className="pixel-btn pixel-btn-gold w-full px-4 py-2.5 font-pixel text-xs"
+                  className="pixel-btn pixel-btn-gold w-full px-4 py-2.5 font-pixel text-xs [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
                 >
                   LANJUTKAN
                 </button>
                 <button
                   type="button"
                   onClick={handleRestartLevel}
-                  className="pixel-btn pixel-btn-emerald w-full px-4 py-2.5 font-pixel text-[11px]"
+                  className="pixel-btn pixel-btn-emerald w-full px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
                 >
                   ULANGI LEVEL
                 </button>
                 <Link
                   href={`/map?current=${levelId}`}
-                  className="pixel-btn pixel-btn-navy w-full gap-1.5 px-4 py-2.5 font-pixel text-[11px]"
+                  className="pixel-btn pixel-btn-navy w-full gap-1.5 px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
                 >
                   <Map className="h-3.5 w-3.5 text-[#D5A64A]" />
                   PETA DUNIA / PILIH BAB
                 </Link>
                 <Link
                   href="/"
-                  className="pixel-btn pixel-btn-brown w-full px-4 py-2.5 font-pixel text-[11px]"
+                  className="pixel-btn pixel-btn-brown w-full px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
                 >
                   KEMBALI KE MENU UTAMA
                 </Link>

@@ -24,27 +24,27 @@ export function GameEpilogueModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-5 [@media(max-height:500px)]:p-1.5"
       role="dialog"
       aria-modal="true"
       aria-label="Epilog Penutup Jejak Peradaban"
     >
-      <div className="pixel-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden">
+      <div className="pixel-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden [@media(max-height:500px)]:h-[96dvh] [@media(max-height:500px)]:max-h-[96dvh]">
         {/* Sticky Header */}
-        <div className="shrink-0 border-b-2 border-[#D5A64A]/45 bg-[#0B231E] px-6 py-4 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center border-3 border-[#081915] bg-[#123B32] text-[#D5A64A] shadow-[inset_0_0_0_2px_#D5A64A]">
-            <Trophy className="h-8 w-8" />
+        <div className="shrink-0 border-b-2 border-[#D5A64A]/45 bg-[#0B231E] px-6 py-4 text-center [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-2.5 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center border-3 border-[#081915] bg-[#123B32] text-[#D5A64A] shadow-[inset_0_0_0_2px_#D5A64A] [@media(max-height:500px)]:mx-0 [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:border-2">
+            <Trophy className="h-8 w-8 [@media(max-height:500px)]:h-4 [@media(max-height:500px)]:w-4" />
           </div>
-          <h2 className="mt-3 font-pixel text-base text-[#D5A64A] sm:text-xl">
+          <h2 className="mt-3 font-pixel text-base text-[#D5A64A] sm:text-xl [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:text-xs">
             {GAME_EPILOGUE.title}
           </h2>
-          <p className="mt-1 text-xs font-semibold text-[#E8D9B7] sm:text-sm">
+          <p className="mt-1 text-xs font-semibold text-[#E8D9B7] sm:text-sm [@media(max-height:500px)]:hidden">
             {GAME_EPILOGUE.subtitle}
           </p>
         </div>
 
         {/* Scrollable Epilogue Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6 [@media(max-height:500px)]:space-y-2.5 [@media(max-height:500px)]:p-2.5">
           {/* Achievement Summary */}
           <div className="grid grid-cols-3 gap-2.5 text-center">
             <div className="border-2 border-[#081915] bg-[#123B32] p-3 text-[#E8D9B7]">
@@ -78,7 +78,7 @@ export function GameEpilogueModal({
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex shrink-0 flex-col gap-2 border-t-2 border-[#D5A64A]/40 bg-[#0B231E] px-5 py-3.5 sm:flex-row">
+        <div className="flex shrink-0 flex-col gap-2 border-t-2 border-[#D5A64A]/40 bg-[#0B231E] px-5 py-3.5 sm:flex-row [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
           <button
             type="button"
             onClick={onOpenCollection}

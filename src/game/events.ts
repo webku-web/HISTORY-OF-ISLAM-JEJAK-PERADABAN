@@ -33,6 +33,7 @@ export type GameEventMap = {
   };
   NEARBY_INTERACTABLE: NearbyInteractable | null;
   HUD_UPDATE: HudUpdatePayload;
+  PROGRESS_UPDATE: { percent: number };
   GAME_OVER: { levelId: number };
   PAUSE_TOGGLED: { paused: boolean };
   OPEN_STUDY_BOOK: void;

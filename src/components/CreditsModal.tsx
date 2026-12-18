@@ -46,21 +46,21 @@ export function CreditsModal({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 [@media(max-height:500px)]:p-2"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 [@media(max-height:500px)]:p-1.5"
         role="dialog"
         aria-modal="true"
         aria-label="Panduan dan Tentang Game"
       >
-        <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden">
+        <div className="pixel-panel-parchment flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden [@media(max-height:500px)]:h-[96dvh] [@media(max-height:500px)]:max-h-[96dvh]">
         {/* Sticky Header */}
-        <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7]">
-          <div>
-            <p className="font-pixel text-[10px] text-[#D5A64A]">
+        <div className="flex shrink-0 items-center justify-between border-b-3 border-[#4a2f1d] bg-[#123B32] px-5 py-3.5 text-[#E8D9B7] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
+          <div className="min-w-0 [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:gap-2">
+            <p className="font-pixel text-[10px] text-[#D5A64A] [@media(max-height:500px)]:hidden">
               {activeTab === "howto"
                 ? "PANDUAN BERMAIN"
                 : "TENTANG MEDIA & DAFTAR PUSTAKA"}
             </p>
-            <h2 className="mt-1 font-pixel text-sm text-white sm:text-base">
+            <h2 className="mt-1 truncate font-pixel text-sm text-white sm:text-base [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:text-xs">
               HISTORY OF ISLAM: JEJAK PERADABAN
             </h2>
           </div>
@@ -68,18 +68,20 @@ export function CreditsModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="pixel-btn pixel-btn-brown p-2"
+            className="pixel-btn pixel-btn-brown ml-2 shrink-0 p-2 [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:p-0"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4 [@media(max-height:500px)]:h-3.5 [@media(max-height:500px)]:w-3.5" />
           </button>
         </div>
 
+        {/* Unified Scroll Wrapper on Short Screens (tab bar scrolls smoothly with content) */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F6EFE0] [@media(max-height:500px)]:block [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:overscroll-contain">
         {/* Sticky Tab Switcher */}
-        <div className="grid shrink-0 grid-cols-2 gap-2 border-b-2 border-[#704B35]/30 bg-[#DFCFA8] px-5 py-2.5">
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-b-2 border-[#704B35]/30 bg-[#DFCFA8] px-5 py-2.5 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1">
           <button
             type="button"
             onClick={() => setActiveTab("howto")}
-            className={`pixel-btn gap-1.5 px-3 py-2 font-pixel text-[10px] ${
+            className={`pixel-btn gap-1.5 px-3 py-2 font-pixel text-[10px] [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px] ${
               activeTab === "howto" ? "pixel-btn-gold" : "pixel-btn-emerald"
             }`}
           >
@@ -89,7 +91,7 @@ export function CreditsModal({
           <button
             type="button"
             onClick={() => setActiveTab("about")}
-            className={`pixel-btn gap-1.5 px-3 py-2 font-pixel text-[10px] ${
+            className={`pixel-btn gap-1.5 px-3 py-2 font-pixel text-[10px] [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px] ${
               activeTab === "about" ? "pixel-btn-gold" : "pixel-btn-emerald"
             }`}
           >
@@ -99,7 +101,7 @@ export function CreditsModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6 [@media(max-height:500px)]:space-y-2.5 [@media(max-height:500px)]:overflow-visible [@media(max-height:500px)]:p-2.5">
           {activeTab === "howto" ? (
             <>
               <section className="border-2 border-[#704B35]/40 bg-white/80 p-4">
@@ -292,13 +294,14 @@ export function CreditsModal({
             </>
           )}
         </div>
+        </div>
 
         {/* Sticky Footer */}
-        <div className="shrink-0 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-5 py-3">
+        <div className="shrink-0 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-5 py-3 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
           <button
             type="button"
             onClick={onClose}
-            className="pixel-btn pixel-btn-gold w-full px-4 py-2.5 font-pixel text-xs"
+            className="pixel-btn pixel-btn-gold w-full px-4 py-2.5 font-pixel text-xs [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
           >
             TUTUP
           </button>

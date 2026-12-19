@@ -278,6 +278,17 @@ export function saveQuizResult(
   return getProgress();
 }
 
+const ALL_LEVEL_IDS = [1, 2, 3, 4, 5] as const;
+
+export function hasCompletedAllLevels(completedLevels: number[]): boolean {
+  return ALL_LEVEL_IDS.every((id) => completedLevels.includes(id));
+}
+
+export function hasUnlockedCompleteBook(progress?: PlayerProgress): boolean {
+  const current = progress ?? getProgress();
+  return hasCompletedAllLevels(current.completedLevels);
+}
+
 export function resetProgress(): PlayerProgress {
   const fresh = createDefaultProgress();
   if (isClient()) {

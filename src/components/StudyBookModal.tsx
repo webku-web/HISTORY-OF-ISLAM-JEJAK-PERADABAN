@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   BookOpen,
@@ -9,6 +9,9 @@ import {
   ChevronRight,
   Clock,
   Compass,
+  Download,
+  Loader2,
+  Lock,
   Scale,
   X,
   ZoomIn,
@@ -20,6 +23,11 @@ import {
   type ArchiveDocument,
   type LevelCurriculumData,
 } from "@/data/curriculum";
+import {
+  hasCompletedAllLevels,
+  hasUnlockedCompleteBook,
+} from "@/lib/storage";
+import { downloadCompleteStudyBookPdf } from "@/utils/generateStudyBookPdf";
 
 interface StudyBookModalProps {
   isOpen: boolean;
@@ -66,6 +74,13 @@ export function StudyBookModal({
   const [activeTabId, setActiveTabId] = useState<string>("overview");
   const [selectedArchive, setSelectedArchive] =
     useState<ArchiveDocument | null>(null);
+  const [isBookUnlocked, setIsBookUnlocked] = useState<boolean>(false);
+  const [downloadStatus, setDownloadStatus] = useState<
+    "idle" | "loading" | "done" | "error"
+  >("idle");
+  const [showLockHint, setShowLockHint] = useState<boolean>(false);
+  const hintTimerRef = useRef<number | null>(null);
+  const downloadTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -74,9 +89,57 @@ export function StudyBookModal({
     } else {
       setActiveTabId("overview");
     }
-  }, [isOpen, initialTabId, tabs]);
+    setIsBookUnlocked(
+      hasCompletedAllLevels(completedLevels) || hasUnlockedCompleteBook()
+    );
+    setShowLockHint(false);
+  }, [isOpen, initialTabId, tabs, completedLevels]);
+
+  useEffect(() => {
+    return () => {
+      if (hintTimerRef.current !== null) {
+        window.clearTimeout(hintTimerRef.current);
+      }
+      if (downloadTimerRef.current !== null) {
+        window.clearTimeout(downloadTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!isOpen) return null;
+
+  const handleDownloadClick = async () => {
+    if (!isBookUnlocked) {
+      setShowLockHint(true);
+      if (hintTimerRef.current !== null) {
+        window.clearTimeout(hintTimerRef.current);
+      }
+      hintTimerRef.current = window.setTimeout(() => {
+        setShowLockHint(false);
+      }, 3800);
+      return;
+    }
+
+    if (downloadStatus === "loading") return;
+    if (downloadTimerRef.current !== null) {
+      window.clearTimeout(downloadTimerRef.current);
+      downloadTimerRef.current = null;
+    }
+
+    setDownloadStatus("loading");
+    try {
+      await downloadCompleteStudyBookPdf();
+      setDownloadStatus("done");
+      downloadTimerRef.current = window.setTimeout(() => {
+        setDownloadStatus("idle");
+      }, 3000);
+    } catch {
+      setDownloadStatus("error");
+      downloadTimerRef.current = window.setTimeout(() => {
+        setDownloadStatus("idle");
+      }, 3500);
+    }
+  };
 
   const activeIndex = Math.max(
     0,
@@ -467,30 +530,109 @@ export function StudyBookModal({
           </div>
         </div>
 
+        {/* Locked PDF Download Toast Banner */}
+        {showLockHint && (
+          <div
+            role="status"
+            className="flex shrink-0 items-center justify-between gap-2 border-t-2 border-[#D5A64A] bg-[#0B231E] px-4 py-2 text-xs text-[#F2CA68] sm:px-6 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[11px]"
+          >
+            <div className="flex items-center gap-2">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-[#D5A64A]" />
+              <span>
+                Selesaikan seluruh 5 bab (Bab 1&ndash;5) untuk membuka hadiah
+                unduhan Kitab Materi Lengkap!
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowLockHint(false)}
+              aria-label="Tutup pesan"
+              className="shrink-0 font-pixel text-[9px] text-[#E8D9B7] hover:text-white"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {/* Sticky Footer Navigation */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-[#704B35]/35 bg-[#E8D9B7] px-4 py-3 sm:px-6 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:py-1.5">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 [@media(max-height:500px)]:gap-1.5">
             <button
               type="button"
               disabled={activeIndex === 0}
               onClick={handlePrev}
-              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px] [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
+              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
-              SEBELUMNYA
+              <span className="[@media(max-height:500px)]:hidden">
+                SEBELUMNYA
+              </span>
+              <span className="hidden [@media(max-height:500px)]:inline">
+                SEB.
+              </span>
             </button>
             <button
               type="button"
               disabled={activeIndex + 1 >= tabs.length}
               onClick={handleNext}
-              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px] [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
+              className="pixel-btn pixel-btn-emerald gap-1 px-3 py-2 font-pixel text-[10px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px]"
             >
-              BERIKUTNYA
+              <span className="[@media(max-height:500px)]:hidden">
+                BERIKUTNYA
+              </span>
+              <span className="hidden [@media(max-height:500px)]:inline">
+                BER.
+              </span>
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 [@media(max-height:500px)]:gap-1.5">
+            <button
+              type="button"
+              onClick={handleDownloadClick}
+              disabled={downloadStatus === "loading"}
+              title={
+                isBookUnlocked
+                  ? "Unduh Kitab Materi Lengkap (Bab 1–5 + 15 Arsip Sejarah) dalam format PDF"
+                  : "Selesaikan seluruh 5 bab (Bab 1–5) untuk membuka hadiah unduhan Kitab Materi Lengkap!"
+              }
+              className={`pixel-btn gap-1.5 px-3 py-2 font-pixel text-[10px] [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[9px] ${
+                isBookUnlocked
+                  ? downloadStatus === "done"
+                    ? "pixel-btn-emerald"
+                    : "pixel-btn-navy"
+                  : "pixel-btn-brown opacity-75"
+              }`}
+            >
+              {!isBookUnlocked ? (
+                <>
+                  <Lock className="h-3.5 w-3.5 text-[#D5A64A]" />
+                  <span>UNDUH PDF</span>
+                </>
+              ) : downloadStatus === "loading" ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D5A64A]" />
+                  <span>MENYUSUN...</span>
+                </>
+              ) : downloadStatus === "done" ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-300" />
+                  <span>DIUNDUH &#10003;</span>
+                </>
+              ) : downloadStatus === "error" ? (
+                <>
+                  <Download className="h-3.5 w-3.5 text-rose-300" />
+                  <span>COBA LAGI</span>
+                </>
+              ) : (
+                <>
+                  <Download className="h-3.5 w-3.5 text-[#D5A64A]" />
+                  <span>UNDUH PDF</span>
+                </>
+              )}
+            </button>
+
             {actionButton ? (
               <button
                 type="button"

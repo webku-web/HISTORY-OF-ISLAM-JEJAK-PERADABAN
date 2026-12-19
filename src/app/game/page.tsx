@@ -11,7 +11,16 @@ import {
   useState,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BookOpen, Compass, Map, Play, RotateCcw } from "lucide-react";
+import {
+  BookOpen,
+  Compass,
+  LogOut,
+  Map,
+  Play,
+  RotateCcw,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { ArtifactDetailModal } from "@/components/ArtifactDetailModal";
 import { CurriculumQuizModal } from "@/components/CurriculumQuizModal";
 import { GameEpilogueModal } from "@/components/GameEpilogueModal";
@@ -42,6 +51,19 @@ import {
   setBgmDucked,
   type BgmTrackId,
 } from "@/utils/bgmManager";
+import {
+  subscribeToRoom,
+  syncStudentProgress,
+} from "@/utils/classroomService";
+import {
+  buildStudentSyncPayload,
+  clearClassroomSession,
+  getClassroomSession,
+  markClassroomItemCollected,
+  markClassroomNpcTalked,
+  saveClassroomQuizResult,
+  type ClassroomSessionState,
+} from "@/utils/classroomSession";
 
 const DynamicGameCanvas = dynamic(
   () => import("@/components/GameCanvas").then((mod) => mod.GameCanvas),
@@ -78,11 +100,21 @@ function GamePageContent() {
     () => parseLevelParam(searchParams.get("level")),
     [searchParams]
   );
+  const isClassroomParam = searchParams.get("mode") === "classroom";
 
   const levelData = useMemo(() => getLevelCurriculum(levelId), [levelId]);
 
+  const [classroomSession, setClassroomSession] =
+    useState<ClassroomSessionState | null>(null);
+  const [roomEndedByTeacher, setRoomEndedByTeacher] = useState(false);
   const [progress, setProgress] = useState<PlayerProgress>(createDefaultProgress);
   const [muted, setMutedState] = useState(false);
+
+  const isClassroomMode = isClassroomParam && classroomSession !== null;
+  const classroomSessionRef = useRef<ClassroomSessionState | null>(null);
+  useEffect(() => {
+    classroomSessionRef.current = classroomSession;
+  }, [classroomSession]);
 
   // Scene loading screen state (eliminates blank green screen while Phaser loads assets)
   const [isSceneReady, setIsSceneReady] = useState(false);
@@ -114,7 +146,28 @@ function GamePageContent() {
 
   // Reset per-level state cleanly when navigating between levels
   useEffect(() => {
-    setProgress(getProgress());
+    if (isClassroomParam) {
+      const session = getClassroomSession();
+      if (session) {
+        setClassroomSession(session);
+        classroomSessionRef.current = session;
+        setProgress(session.progress);
+        void syncStudentProgress(
+          session.roomId,
+          buildStudentSyncPayload(session, levelId)
+        );
+      } else {
+        setClassroomSession(null);
+        classroomSessionRef.current = null;
+        router.replace("/kelas");
+        return;
+      }
+    } else {
+      setClassroomSession(null);
+      classroomSessionRef.current = null;
+      setProgress(getProgress());
+    }
+    setRoomEndedByTeacher(false);
     setMutedState(isMuted());
     setIsSceneReady(false);
     setShowLoadingCurtain(true);
@@ -131,7 +184,18 @@ function GamePageContent() {
     setStudyBookOpen(false);
     setStudyBookLevel(getLevelCurriculum(levelId));
     wasNextLockedBeforePassRef.current = false;
-  }, [levelId]);
+  }, [levelId, isClassroomParam, router]);
+
+  // Live room status listener in Classroom Mode (detects if teacher ends the session)
+  useEffect(() => {
+    if (!isClassroomParam || !classroomSession?.roomId) return;
+    const unsub = subscribeToRoom(classroomSession.roomId, (room) => {
+      if (room && room.status === "ended") {
+        setRoomEndedByTeacher(true);
+      }
+    });
+    return () => unsub();
+  }, [isClassroomParam, classroomSession?.roomId]);
 
   const isPortraitBlocked = useIsPortraitBlocked();
 
@@ -163,6 +227,7 @@ function GamePageContent() {
   const isAnyModalOpen =
     !isSceneReady ||
     isPortraitBlocked ||
+    roomEndedByTeacher ||
     showIntro ||
     studyBookOpen ||
     activeArtifact !== null ||
@@ -194,8 +259,21 @@ function GamePageContent() {
     const unsubItem = gameEvents.on(
       "ITEM_COLLECTED",
       ({ levelId: lvl, itemId }) => {
-        const updated = markItemCollected(lvl, itemId);
-        setProgress(updated);
+        if (isClassroomParam && classroomSessionRef.current) {
+          const updatedSession = markClassroomItemCollected(lvl, itemId);
+          if (updatedSession) {
+            setClassroomSession(updatedSession);
+            classroomSessionRef.current = updatedSession;
+            setProgress(updatedSession.progress);
+            void syncStudentProgress(
+              updatedSession.roomId,
+              buildStudentSyncPayload(updatedSession, lvl)
+            );
+          }
+        } else {
+          const updated = markItemCollected(lvl, itemId);
+          setProgress(updated);
+        }
         const found = getArtifactById(itemId) ?? null;
         setActiveArtifact(found);
       }
@@ -236,7 +314,7 @@ function GamePageContent() {
       unsubStudyBook();
       unsubGameOver();
     };
-  }, [levelData]);
+  }, [levelData, isClassroomParam]);
 
   // Collected artifacts & talked NPCs for current level
   const levelCollectedIds = useMemo(() => {
@@ -261,12 +339,24 @@ function GamePageContent() {
     gameEvents.emit("RESTART_LEVEL", undefined);
   }, []);
 
-  const handleNpcComplete = useCallback((npcId: string) => {
-    const updated = markNpcTalked(npcId);
-    setProgress(updated);
-    gameEvents.emit("NPC_TALKED_UPDATED", { npcId });
-    setActiveNpc(null);
-  }, []);
+  const handleNpcComplete = useCallback(
+    (npcId: string) => {
+      if (isClassroomParam && classroomSessionRef.current) {
+        const updatedSession = markClassroomNpcTalked(npcId);
+        if (updatedSession) {
+          setClassroomSession(updatedSession);
+          classroomSessionRef.current = updatedSession;
+          setProgress(updatedSession.progress);
+        }
+      } else {
+        const updated = markNpcTalked(npcId);
+        setProgress(updated);
+      }
+      gameEvents.emit("NPC_TALKED_UPDATED", { npcId });
+      setActiveNpc(null);
+    },
+    [isClassroomParam]
+  );
 
   const handleOpenStudyBook = useCallback(
     (
@@ -303,17 +393,49 @@ function GamePageContent() {
 
   const handleQuizComplete = useCallback(
     (score: number) => {
+      if (isClassroomParam && classroomSessionRef.current) {
+        const beforeSession = getClassroomSession();
+        wasNextLockedBeforePassRef.current =
+          beforeSession?.scope === "all" && levelId < 5
+            ? !beforeSession.progress.levels[levelId + 1]?.unlocked
+            : false;
+        const updatedSession = saveClassroomQuizResult(levelId, score, 60);
+        if (updatedSession) {
+          setClassroomSession(updatedSession);
+          classroomSessionRef.current = updatedSession;
+          setProgress(updatedSession.progress);
+          void syncStudentProgress(
+            updatedSession.roomId,
+            buildStudentSyncPayload(updatedSession, levelId)
+          );
+        }
+        return;
+      }
+
       const before = getProgress();
       wasNextLockedBeforePassRef.current =
         levelId < 5 ? !before.levels[levelId + 1]?.unlocked : false;
       const updated = saveQuizResult(levelId, score, 60);
       setProgress(updated);
     },
-    [levelId]
+    [levelId, isClassroomParam]
   );
 
   const handleQuizNextLevel = useCallback(() => {
     setShowQuiz(false);
+    if (isClassroomParam && classroomSessionRef.current) {
+      const session = classroomSessionRef.current;
+      if (session.scope === "all" && levelId < 5) {
+        const unlockedFlag = wasNextLockedBeforePassRef.current ? "1" : "0";
+        router.push(
+          `/map?mode=classroom&from=${levelId}&to=${levelId + 1}&unlocked=${unlockedFlag}`
+        );
+      } else {
+        router.push(`/kelas/papan?room=${encodeURIComponent(session.roomId)}`);
+      }
+      return;
+    }
+
     if (levelId < 5) {
       const unlockedFlag = wasNextLockedBeforePassRef.current ? "1" : "0";
       router.push(
@@ -322,12 +444,12 @@ function GamePageContent() {
     } else {
       setShowEpilogue(true);
     }
-  }, [levelId, router]);
+  }, [levelId, isClassroomParam, router]);
 
   return (
     <main className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#081915]">
       <DynamicGameCanvas
-        key={levelId}
+        key={`${levelId}-${isClassroomParam ? "classroom" : "solo"}`}
         levelId={levelId}
         initialCollectedIds={levelCollectedIds}
         initialTalkedNpcIds={levelTalkedNpcIds}
@@ -337,6 +459,18 @@ function GamePageContent() {
         onOpenStudyBook={() => handleOpenStudyBook("gameplay", "overview")}
         onOpenPause={() => setShowPause(true)}
       />
+
+      {/* Slim Floating Classroom Session Indicator Badge */}
+      {isClassroomMode && classroomSession && isSceneReady && (
+        <div className="pointer-events-none fixed bottom-2.5 left-1/2 z-20 -translate-x-1/2 [@media(max-height:500px)]:bottom-1.5">
+          <div className="flex items-center gap-1.5 border border-[#D5A64A]/80 bg-[#0B231E]/90 px-2.5 py-1 font-pixel text-[8px] text-[#F2CA68] shadow-[0_2px_0_#071411] sm:text-[9px]">
+            <Users className="h-3 w-3 shrink-0 text-[#D5A64A]" />
+            <span className="whitespace-nowrap">
+              KELAS {classroomSession.roomId} &bull; {classroomSession.studentName}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* 0. 16-bit Real-Progress Loading Curtain (covers canvas & HUD until first frame renders) */}
       {showLoadingCurtain && (
@@ -561,23 +695,95 @@ function GamePageContent() {
                 >
                   ULANGI LEVEL
                 </button>
-                <Link
-                  href={`/map?current=${levelId}`}
-                  className="pixel-btn pixel-btn-navy w-full gap-1.5 px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
-                >
-                  <Map className="h-3.5 w-3.5 text-[#D5A64A]" />
-                  PETA DUNIA / PILIH BAB
-                </Link>
-                <Link
-                  href="/"
-                  className="pixel-btn pixel-btn-brown w-full px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
-                >
-                  KEMBALI KE MENU UTAMA
-                </Link>
+                {isClassroomMode && classroomSession ? (
+                  <>
+                    <Link
+                      href={`/kelas/papan?room=${encodeURIComponent(classroomSession.roomId)}`}
+                      className="pixel-btn pixel-btn-navy w-full gap-1.5 px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
+                    >
+                      <Trophy className="h-3.5 w-3.5 text-[#D5A64A]" />
+                      PAPAN PERINGKAT LIVE
+                    </Link>
+                    {classroomSession.scope === "all" && (
+                      <Link
+                        href={`/map?mode=classroom&current=${levelId}`}
+                        className="pixel-btn pixel-btn-emerald w-full gap-1.5 px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
+                      >
+                        <Map className="h-3.5 w-3.5 text-[#D5A64A]" />
+                        PETA MODE KELAS
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearClassroomSession();
+                        router.push("/kelas");
+                      }}
+                      className="pixel-btn pixel-btn-brown w-full gap-1.5 px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      KELUAR MODE KELAS
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href={`/map?current=${levelId}`}
+                      className="pixel-btn pixel-btn-navy w-full gap-1.5 px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
+                    >
+                      <Map className="h-3.5 w-3.5 text-[#D5A64A]" />
+                      PETA DUNIA / PILIH BAB
+                    </Link>
+                    <Link
+                      href="/"
+                      className="pixel-btn pixel-btn-brown w-full px-4 py-2.5 font-pixel text-[11px] [@media(max-height:500px)]:py-1.5 [@media(max-height:500px)]:text-[10px]"
+                    >
+                      KEMBALI KE MENU UTAMA
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           </div>
         )}
+
+      {/* 8b. Classroom Ended by Teacher Modal */}
+      {roomEndedByTeacher && classroomSession && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4">
+          <div className="pixel-panel-parchment w-full max-w-md p-6 text-center text-[#2B1D12]">
+            <p className="font-pixel text-[10px] text-[#704B35]">
+              MODE KELAS &bull; {classroomSession.roomId}
+            </p>
+            <h2 className="mt-2 text-xl font-extrabold text-[#123B32]">
+              Sesi Kelas Telah Diakhiri Guru
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed">
+              Seluruh skor dan artefak yang sudah kamu kumpulkan telah tercatat
+              otomatis. Klik tombol di bawah untuk melihat hasil akhir dan papan
+              peringkat kelas.
+            </p>
+            <div className="mt-5 flex flex-col gap-2.5">
+              <Link
+                href={`/kelas/papan?room=${encodeURIComponent(classroomSession.roomId)}`}
+                className="pixel-btn pixel-btn-gold w-full gap-2 py-2.5 font-pixel text-[10px]"
+              >
+                <Trophy className="h-4 w-4" />
+                LIHAT PAPAN PERINGKAT AKHIR
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  clearClassroomSession();
+                  router.push("/");
+                }}
+                className="pixel-btn pixel-btn-brown w-full py-2 font-pixel text-[10px]"
+              >
+                KEMBALI KE MENU UTAMA
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 9. Historical Collection from Epilogue */}
       <HistoricalCollection

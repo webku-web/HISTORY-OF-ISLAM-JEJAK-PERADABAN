@@ -14,6 +14,7 @@ import {
   ScrollText,
   Settings,
   Trophy,
+  Users,
   Volume2,
   VolumeX,
   X,
@@ -429,6 +430,14 @@ export function MainMenu() {
             icon={<Play className="h-4 w-4 fill-current" />}
             label={hasProgress ? "Lanjutkan Petualangan" : "Mulai Petualangan"}
             href="/map"
+          />
+
+          <ChamferButton
+            variant="emerald"
+            icon={<Users className="h-4 w-4" />}
+            label="Mode Kelas"
+            badge="LIVE"
+            href="/kelas"
           />
 
           <ChamferButton

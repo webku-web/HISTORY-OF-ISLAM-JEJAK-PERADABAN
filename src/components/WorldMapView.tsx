@@ -15,6 +15,7 @@ import {
   Music,
   Play,
   ScrollText,
+  Trophy,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -40,6 +41,11 @@ import {
   subscribeBgmMute,
   toggleBgmMuted,
 } from "@/utils/bgmManager";
+import { subscribeToRoom } from "@/utils/classroomService";
+import {
+  getClassroomSession,
+  type ClassroomSessionState,
+} from "@/utils/classroomSession";
 
 interface MapNode {
   id: number;
@@ -184,6 +190,7 @@ export function WorldMapView() {
     [searchParams]
   );
   const unlockedParam = searchParams.get("unlocked") === "1";
+  const isClassroomParam = searchParams.get("mode") === "classroom";
 
   const hasAutoTravel = Boolean(
     fromParam !== null && toParam !== null && fromParam !== toParam
@@ -192,6 +199,8 @@ export function WorldMapView() {
   const initialNodeId =
     hasAutoTravel && fromParam !== null ? fromParam : (currentParam ?? 1);
 
+  const [classroomSession, setClassroomSession] =
+    useState<ClassroomSessionState | null>(null);
   const [progress, setProgress] = useState<PlayerProgress>(createDefaultProgress);
   const [muted, setMutedState] = useState(false);
   const [bgmMuted, setBgmMutedState] = useState(false);
@@ -324,7 +333,19 @@ export function WorldMapView() {
     let cancelled = false;
     const timers: number[] = [];
 
-    const loaded = getProgress();
+    let loaded: PlayerProgress;
+    if (isClassroomParam) {
+      const session = getClassroomSession();
+      if (!session) {
+        router.replace("/kelas");
+        return;
+      }
+      setClassroomSession(session);
+      loaded = session.progress;
+    } else {
+      setClassroomSession(null);
+      loaded = getProgress();
+    }
     setProgress(loaded);
     setMutedState(isMuted());
 
@@ -370,7 +391,11 @@ export function WorldMapView() {
           if (cancelled) return;
           setPoppingNodeId(toParam);
           if (typeof window !== "undefined") {
-            window.history.replaceState(null, "", "/map");
+            window.history.replaceState(
+              null,
+              "",
+              isClassroomParam ? "/map?mode=classroom" : "/map"
+            );
           }
           // Fade out toast smoothly ~1.8s after arrival and unmount cleanly
           const fadeTimer = window.setTimeout(() => {
@@ -420,8 +445,23 @@ export function WorldMapView() {
     toParam,
     currentParam,
     unlockedParam,
+    isClassroomParam,
+    router,
     animateWalkAlongRoute,
   ]);
+
+  // If teacher ends the classroom session while student is on the map, redirect cleanly to live leaderboard
+  useEffect(() => {
+    if (!isClassroomParam || !classroomSession?.roomId) return;
+    const unsub = subscribeToRoom(classroomSession.roomId, (room) => {
+      if (room && room.status === "ended") {
+        router.replace(
+          `/kelas/papan?room=${encodeURIComponent(classroomSession.roomId)}`
+        );
+      }
+    });
+    return () => unsub();
+  }, [isClassroomParam, classroomSession?.roomId, router]);
 
   useEffect(() => {
     setBgmMutedState(isBgmMuted());
@@ -546,7 +586,11 @@ export function WorldMapView() {
         const unlocked = isLevelVisuallyUnlocked(selectedLevelId);
         if (unlocked && !isWalking) {
           e.preventDefault();
-          router.push(`/game?level=${selectedLevelId}`);
+          router.push(
+            isClassroomParam
+              ? `/game?level=${selectedLevelId}&mode=classroom`
+              : `/game?level=${selectedLevelId}`
+          );
         }
       }
     };
@@ -560,6 +604,7 @@ export function WorldMapView() {
     studyBookLevel,
     showCollection,
     handleNodeClick,
+    isClassroomParam,
     router,
   ]);
 
@@ -850,10 +895,14 @@ export function WorldMapView() {
             <div className="pointer-events-auto pl-4 [@media(max-height:500px)]:pl-1">
               <div className="flex items-center gap-2 border border-[#D5A64A]/65 bg-[#162721]/88 px-3 py-1.5 shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] [@media(max-height:500px)]:gap-1.5 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1">
                 <h1 className="whitespace-nowrap font-pixel text-[10px] tracking-wide text-[#F2CA68] sm:text-xs [@media(max-height:500px)]:text-[9px]">
-                  JEJAK PERADABAN
+                  {isClassroomParam && classroomSession
+                    ? `KELAS ${classroomSession.roomId}`
+                    : "JEJAK PERADABAN"}
                 </h1>
                 <span className="hidden whitespace-nowrap border-l border-[#D5A64A]/40 pl-2 font-pixel text-[9px] text-[#E8D9B7]/90 sm:inline [@media(max-height:500px)]:pl-1.5 [@media(max-height:500px)]:text-[8px]">
-                  {totalCompletedLevels}/5 BAB &bull; {totalArtifacts}/15 ARTEFAK
+                  {isClassroomParam && classroomSession
+                    ? `${classroomSession.studentName} • ${totalCompletedLevels}/5 BAB`
+                    : `${totalCompletedLevels}/5 BAB • ${totalArtifacts}/15 ARTEFAK`}
                 </span>
               </div>
             </div>
@@ -927,12 +976,22 @@ export function WorldMapView() {
                 </span>
               </button>
 
+              {isClassroomParam && classroomSession && (
+                <Link
+                  href={`/kelas/papan?room=${encodeURIComponent(classroomSession.roomId)}`}
+                  className="flex items-center gap-1 border border-[#D5A64A]/65 bg-[#123B32]/92 px-2.5 py-1.5 font-pixel text-[9px] text-[#F2CA68] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#194E43] active:translate-y-[1px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[8px]"
+                >
+                  <Trophy className="h-3.5 w-3.5 text-[#E6B84C]" />
+                  <span>PERINGKAT</span>
+                </Link>
+              )}
+
               <Link
-                href="/"
+                href={isClassroomParam ? "/kelas" : "/"}
                 className="flex items-center gap-1 border border-[#D5A64A]/65 bg-[#3A271B]/90 px-2.5 py-1.5 font-pixel text-[9px] text-[#F2E5C6] shadow-[0_3px_0_rgba(12,18,15,0.65)] backdrop-blur-[2px] transition hover:bg-[#4D3424] active:translate-y-[1px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-[8px]"
               >
                 <ArrowLeft className="h-3.5 w-3.5 text-[#E6B84C]" />
-                <span>MENU</span>
+                <span>{isClassroomParam ? "HUB KELAS" : "MENU"}</span>
               </Link>
             </div>
           </header>
@@ -1028,7 +1087,13 @@ export function WorldMapView() {
               <button
                 type="button"
                 disabled={!isSelectedUnlocked || isWalking}
-                onClick={() => router.push(`/game?level=${selectedLevelId}`)}
+                onClick={() =>
+                  router.push(
+                    isClassroomParam
+                      ? `/game?level=${selectedLevelId}&mode=classroom`
+                      : `/game?level=${selectedLevelId}`
+                  )
+                }
                 className="pixel-btn pixel-btn-gold gap-1 px-3 py-1.5 font-pixel text-[9px] sm:text-[10px] [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />

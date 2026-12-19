@@ -5,6 +5,7 @@ import {
   type NpcData,
 } from "@/data/curriculum";
 import { GAME_HEIGHT } from "@/game/config";
+import { PixelVfxManager, VFX_TEXTURES } from "@/game/effects/PixelVfx";
 import {
   gameEvents,
   type NearbyInteractable,
@@ -131,9 +132,8 @@ export class GameScene extends Phaser.Scene {
   private switchBridgeEntities: SwitchBridgeEntity[] = [];
   private checkpointEntities: CheckpointEntity[] = [];
 
-  private dustEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private goldEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private sparkleDustEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private vfx!: PixelVfxManager;
+  private gateAmbientEmitter?: Phaser.GameObjects.Particles.ParticleEmitter;
 
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keyA!: Phaser.Input.Keyboard.Key;
@@ -328,8 +328,13 @@ export class GameScene extends Phaser.Scene {
     this.buildNpcs();
     this.buildCollectibles();
     this.buildPlayer();
-    this.buildParticles();
-    this.buildAtmosphericParticles();
+    this.vfx = new PixelVfxManager(this, {
+      atmoBack: DEPTH_ATMO_BACK,
+      atmoFront: DEPTH_ATMO_FRONT,
+      particlesText: DEPTH_PARTICLES_TEXT,
+    });
+    this.vfx.setupLevelAtmosphere(this.levelId);
+    this.buildGateAmbientParticles();
     this.buildGateHintBadge();
     this.setupInputs();
     this.setupCollisions();
@@ -355,14 +360,18 @@ export class GameScene extends Phaser.Scene {
       gameEvents.emit("SCENE_READY", undefined);
     });
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    const cleanupScene = () => {
       this.scale.off("resize", this.handleResize, this);
       this.cleanupEventBusListeners();
-    });
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
-      this.scale.off("resize", this.handleResize, this);
-      this.cleanupEventBusListeners();
-    });
+      this.vfx?.destroy();
+      if (this.gateAmbientEmitter?.active) {
+        this.gateAmbientEmitter.destroy();
+      }
+      this.gateAmbientEmitter = undefined;
+    };
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanupScene);
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanupScene);
   }
 
   private handleResize = (gameSize: Phaser.Structs.Size): void => {
@@ -511,23 +520,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createProceduralTextures(): void {
-    const makeRectTex = (key: string, w: number, h: number, color: number) => {
-      if (this.textures.exists(key)) return;
-      const g = this.make.graphics({ x: 0, y: 0 });
-      g.fillStyle(color, 1);
-      g.fillRect(0, 0, w, h);
-      g.generateTexture(key, w, h);
-      g.destroy();
-    };
-
-    makeRectTex("particle-dust", 4, 4, 0xe8d9b7);
-    makeRectTex("particle-gold", 4, 4, 0xd5a64a);
-    makeRectTex("atmo-warm", 3, 3, 0xe8d9b7);
-    makeRectTex("atmo-star", 3, 3, 0xfde68a);
-    makeRectTex("atmo-blue", 3, 3, 0x93c5fd);
-    makeRectTex("atmo-leaf", 4, 3, 0x6ee7b7);
-    makeRectTex("atmo-dusk", 3, 3, 0xf59e0b);
-
     if (!this.textures.exists("glow-gold")) {
       const gGlow = this.make.graphics({ x: 0, y: 0 });
       gGlow.fillStyle(0xd5a64a, 0.16);
@@ -1094,8 +1086,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     if (withEffect) {
-      this.goldEmitter.emitParticleAt(this.gate.x, this.gate.y - 96, 28);
-      this.sparkleDustEmitter.emitParticleAt(this.gate.x, this.gate.y - 96, 14);
+      this.vfx.emitGateBurst(this.gate.x, this.gate.y - 96);
       this.cameras.main.flash(220, 213, 166, 74, false);
     }
   }
@@ -1177,129 +1168,19 @@ export class GameScene extends Phaser.Scene {
     this.player.play("player-idle");
   }
 
-  private buildParticles(): void {
-    this.dustEmitter = this.add.particles(0, 0, "particle-dust", {
-      speed: { min: 25, max: 85 },
-      angle: { min: 210, max: 330 },
-      scale: { start: 1.4, end: 0 },
-      alpha: { start: 0.85, end: 0 },
-      lifespan: 340,
-      gravityY: 200,
-      emitting: false,
-    });
-    this.dustEmitter.setDepth(DEPTH_PARTICLES_TEXT);
-
-    this.goldEmitter = this.add.particles(0, 0, "particle-gold", {
-      speed: { min: 55, max: 170 },
-      angle: { min: 0, max: 360 },
-      scale: { start: 1.9, end: 0 },
-      alpha: { start: 1, end: 0 },
-      lifespan: 580,
-      gravityY: 160,
-      emitting: false,
-    });
-    this.goldEmitter.setDepth(DEPTH_PARTICLES_TEXT);
-
-    this.sparkleDustEmitter = this.add.particles(0, 0, "particle-dust", {
-      speed: { min: 45, max: 140 },
-      angle: { min: 0, max: 360 },
-      scale: { start: 1.6, end: 0 },
-      alpha: { start: 0.95, end: 0 },
-      lifespan: 520,
-      gravityY: 120,
-      emitting: false,
-    });
-    this.sparkleDustEmitter.setDepth(DEPTH_PARTICLES_TEXT);
-
-    const gateAmbient = this.add.particles(
-      this.layout.gateX,
-      GROUND_TOP_Y - 90,
-      "particle-gold",
-      {
+  private buildGateAmbientParticles(): void {
+    this.gateAmbientEmitter = this.add
+      .particles(this.layout.gateX, GROUND_TOP_Y - 90, VFX_TEXTURES.SPARK, {
         x: { min: -55, max: 55 },
         y: { min: -70, max: 60 },
-        speedY: { min: -38, max: -14 },
-        scale: { start: 1.2, end: 0 },
-        alpha: { start: 0.65, end: 0 },
+        tint: [0xd5a64a, 0xfff2cc],
+        speedY: { min: -36, max: -14 },
+        scale: { start: 1.15, end: 0 },
+        alpha: { start: 0.6, end: 0 },
         lifespan: 1450,
-        frequency: 240,
-      }
-    );
-    gateAmbient.setDepth(DEPTH_PARTICLES_TEXT);
-  }
-
-  private buildAtmosphericParticles(): void {
-    const viewW = Math.max(this.scale.width, 1280);
-
-    if (this.levelId === 1 || this.levelId === 4) {
-      const sunDust = this.add.particles(0, 0, "atmo-warm", {
-        x: { min: 0, max: viewW },
-        y: { min: 20, max: GAME_HEIGHT - 140 },
-        speedX: { min: 10, max: 26 },
-        speedY: { min: 6, max: 16 },
-        scale: { start: 1.3, end: 0.4 },
-        alpha: { start: 0.45, end: 0 },
-        lifespan: 4200,
-        frequency: 190,
-      });
-      sunDust.setScrollFactor(0.35).setDepth(DEPTH_ATMO_BACK);
-      return;
-    }
-
-    if (this.levelId === 2) {
-      const leaves = this.add.particles(0, 0, "atmo-leaf", {
-        x: { min: 60, max: viewW + 80 },
-        y: { min: 20, max: GAME_HEIGHT - 180 },
-        speedX: { min: -26, max: -10 },
-        speedY: { min: 12, max: 28 },
-        scale: { start: 1.4, end: 0.7 },
-        alpha: { start: 0.55, end: 0 },
-        lifespan: 3800,
-        frequency: 220,
-      });
-      leaves.setScrollFactor(0.4).setDepth(DEPTH_ATMO_FRONT);
-      return;
-    }
-
-    if (this.levelId === 3) {
-      const nightGold = this.add.particles(0, 0, "atmo-star", {
-        x: { min: 0, max: viewW },
-        y: { min: 30, max: GAME_HEIGHT - 160 },
-        speedX: { min: -10, max: 10 },
-        speedY: { min: -12, max: 12 },
-        scale: { start: 1.3, end: 0.2 },
-        alpha: { start: 0.75, end: 0 },
-        lifespan: 2600,
-        frequency: 200,
-      });
-      nightGold.setScrollFactor(0.3).setDepth(DEPTH_ATMO_BACK);
-
-      const nightBlue = this.add.particles(0, 0, "atmo-blue", {
-        x: { min: 0, max: viewW },
-        y: { min: 20, max: GAME_HEIGHT - 220 },
-        speedX: { min: -8, max: 8 },
-        speedY: { min: -8, max: 8 },
-        scale: { start: 1.1, end: 0.2 },
-        alpha: { start: 0.65, end: 0 },
-        lifespan: 3000,
         frequency: 260,
-      });
-      nightBlue.setScrollFactor(0.25).setDepth(DEPTH_ATMO_BACK);
-      return;
-    }
-
-    // Level 5 (Senja Peradaban): warm amber dusk particles
-    const duskEmbers = this.add.particles(0, 0, "atmo-dusk", {
-      x: { min: 0, max: viewW },
-      y: { min: 60, max: GAME_HEIGHT - 140 },
-      speedX: { min: -18, max: 12 },
-      speedY: { min: -14, max: 8 },
-      scale: { start: 1.2, end: 0.2 },
-      alpha: { start: 0.55, end: 0 },
-      lifespan: 3600,
-      frequency: 210,
-    });
-    duskEmbers.setScrollFactor(0.35).setDepth(DEPTH_ATMO_BACK);
+      })
+      .setDepth(DEPTH_PARTICLES_TEXT);
   }
 
   private buildGateHintBadge(): void {
@@ -1397,7 +1278,7 @@ export class GameScene extends Phaser.Scene {
         if (pBody.bottom <= cBody.top + 12) {
           crumble.state = "shaking";
           crumble.timerMs = CRUMBLE_SHAKE_MS;
-          this.dustEmitter.emitParticleAt(crumble.baseX, cBody.top, 6);
+          this.vfx.emitCrumbleShakeDust(crumble.baseX, cBody.top, 4);
         }
       });
     });
@@ -1529,7 +1410,7 @@ export class GameScene extends Phaser.Scene {
         return;
       }
       this.setModalPaused(true);
-      this.goldEmitter.emitParticleAt(this.gate.x, this.gate.y - 96, 24);
+      this.vfx.emitGateBurst(this.gate.x, this.gate.y - 96);
       gameEvents.emit("GATE_REACHED", { levelId: this.levelId });
     }
   }
@@ -1592,28 +1473,7 @@ export class GameScene extends Phaser.Scene {
     const collectX = itemSprite.x;
     const collectY = itemSprite.y;
 
-    this.goldEmitter.emitParticleAt(collectX, collectY, 20);
-    this.sparkleDustEmitter.emitParticleAt(collectX, collectY, 12);
-
-    const floatLabel = this.add
-      .text(collectX, collectY - 18, "+1 ARTEFAK", {
-        fontFamily: "Silkscreen, monospace",
-        fontSize: "12px",
-        color: "#D5A64A",
-        backgroundColor: "#081915",
-        padding: { x: 6, y: 3 },
-      })
-      .setOrigin(0.5)
-      .setDepth(DEPTH_PARTICLES_TEXT);
-
-    this.tweens.add({
-      targets: floatLabel,
-      y: collectY - 58,
-      alpha: 0,
-      duration: 650,
-      ease: "Quad.easeOut",
-      onComplete: () => floatLabel.destroy(),
-    });
+    this.vfx.emitArtifactCollect(collectX, collectY);
 
     playCollect();
     itemSprite.destroy();
@@ -1634,7 +1494,7 @@ export class GameScene extends Phaser.Scene {
 
   private handlePlayerHitObstacle(): void {
     if (this.isInvulnerable || this.isPausedByOverlay || this.isGameOver) return;
-    this.cameras.main.shake(150, 0.006);
+    this.vfx.emitObstacleHit(this.player.x, this.player.y);
     this.loseLife("Terkena rintangan batu! Hati-hati saat melompat.");
   }
 
@@ -1758,7 +1618,7 @@ export class GameScene extends Phaser.Scene {
         crumble.crackOverlay.x = crumble.baseX + jitterX;
 
         if (Math.random() < 0.22) {
-          this.dustEmitter.emitParticleAt(
+          this.vfx.emitCrumbleShakeDust(
             crumble.baseX + (Math.random() - 0.5) * 60,
             crumble.baseY + 14,
             1
@@ -1774,7 +1634,7 @@ export class GameScene extends Phaser.Scene {
           crumble.crackOverlay.setVisible(false).setAlpha(0);
           const body = crumble.sprite.body as Phaser.Physics.Arcade.StaticBody;
           body.enable = false;
-          this.dustEmitter.emitParticleAt(crumble.baseX, crumble.baseY, 10);
+          this.vfx.emitCrumbleCollapse(crumble.baseX, crumble.baseY);
         }
       } else if (crumble.state === "gone") {
         crumble.timerMs -= deltaMs;
@@ -1823,26 +1683,7 @@ export class GameScene extends Phaser.Scene {
 
         if (wasInactive) {
           playSwitch();
-          this.goldEmitter.emitParticleAt(sb.switchX, GROUND_TOP_Y - 12, 14);
-          const label = this.add
-            .text(sb.switchX, GROUND_TOP_Y - 48, "JEMBATAN CAHAYA!", {
-              fontFamily: "Silkscreen, monospace",
-              fontSize: "10px",
-              color: "#081915",
-              backgroundColor: "#F7DC88",
-              padding: { x: 6, y: 3 },
-            })
-            .setOrigin(0.5)
-            .setDepth(DEPTH_PARTICLES_TEXT);
-
-          this.tweens.add({
-            targets: label,
-            y: GROUND_TOP_Y - 82,
-            alpha: 0,
-            duration: 900,
-            ease: "Quad.easeOut",
-            onComplete: () => label.destroy(),
-          });
+          this.vfx.emitSwitchActivate(sb.switchX, GROUND_TOP_Y - 12);
         }
       }
 
@@ -1899,27 +1740,7 @@ export class GameScene extends Phaser.Scene {
         this.respawnY = GROUND_TOP_Y - 62;
 
         playCheckpoint();
-        this.goldEmitter.emitParticleAt(cp.x, GROUND_TOP_Y - 110, 18);
-
-        const cpText = this.add
-          .text(cp.x, GROUND_TOP_Y - 160, "CHECKPOINT", {
-            fontFamily: "Silkscreen, monospace",
-            fontSize: "11px",
-            color: "#081915",
-            backgroundColor: "#D5A64A",
-            padding: { x: 7, y: 3 },
-          })
-          .setOrigin(0.5)
-          .setDepth(DEPTH_PARTICLES_TEXT);
-
-        this.tweens.add({
-          targets: cpText,
-          y: GROUND_TOP_Y - 196,
-          alpha: 0,
-          duration: 1100,
-          ease: "Quad.easeOut",
-          onComplete: () => cpText.destroy(),
-        });
+        this.vfx.emitCheckpointActivate(cp.x, GROUND_TOP_Y - 110);
       }
     }
   }
@@ -2054,7 +1875,7 @@ export class GameScene extends Phaser.Scene {
 
       if (!this.wasOnGround) {
         this.playSquashStretch(1.06, 0.94);
-        this.dustEmitter.emitParticleAt(this.player.x, body.bottom, 5);
+        this.vfx.emitFootstepDust(this.player.x, body.bottom, 5);
       }
     } else {
       this.coyoteTimerMs = Math.max(0, this.coyoteTimerMs - clampedDelta);
@@ -2093,7 +1914,7 @@ export class GameScene extends Phaser.Scene {
       this.jumpBufferTimerMs = 0;
       playJump();
       this.playSquashStretch(0.94, 1.06);
-      this.dustEmitter.emitParticleAt(this.player.x, body.bottom, 7);
+      this.vfx.emitFootstepDust(this.player.x, body.bottom, 6);
     }
 
     const isGroundedAnim = onGround && body.velocity.y >= -10;
@@ -2161,6 +1982,7 @@ export class GameScene extends Phaser.Scene {
     this.bgTile.tilePositionX = this.cameras.main.scrollX * 0.25;
 
     if (this.player.y > GAME_HEIGHT + 60) {
+      this.vfx.emitWaterFall(this.player.x, GAME_HEIGHT - 8);
       this.loseLife("Terjatuh ke celah! Kembali ke checkpoint terakhir.");
     }
   }

@@ -411,7 +411,12 @@ export function GameCanvas({
       )}
 
       {/* Full-Viewport Phaser Mount Container */}
-      <div ref={containerRef} className="h-full w-full [&>canvas]:block" />
+      <div
+        ref={containerRef}
+        className={`h-full w-full [&>canvas]:block ${
+          isAnyModalOpen ? "pointer-events-none" : ""
+        }`}
+      />
 
       {/* Subtle Bottom Control Hint (Hidden on Touch Devices or when Virtual Controls are Active) */}
       {!isAnyModalOpen && !showTouchControls && !isTouchDevice && (

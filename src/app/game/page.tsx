@@ -615,11 +615,12 @@ function GamePageContent() {
 
       {/* 6. Study Book Modal (renders above Quiz when opened from diagnostic review) */}
       {studyBookOpen && (
-        <div className="fixed inset-0 z-[60]">
+        <div className="pointer-events-auto fixed inset-0 z-[100]">
           <StudyBookModal
             isOpen={true}
             levelData={studyBookLevel}
             initialTabId={studyBookTabId}
+            completedLevels={progress.completedLevels}
             onClose={handleCloseStudyBook}
             actionButton={
               studyBookReturn === "intro"

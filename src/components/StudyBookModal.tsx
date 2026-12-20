@@ -43,6 +43,8 @@ interface StudyBookModalProps {
   onSelectChapter?: (levelData: LevelCurriculumData) => void;
 }
 
+const EMPTY_COMPLETED_LEVELS: number[] = [];
+
 export function StudyBookModal({
   isOpen,
   levelData,
@@ -50,7 +52,7 @@ export function StudyBookModal({
   onClose,
   actionButton,
   allowChapterSwitch = false,
-  completedLevels = [],
+  completedLevels = EMPTY_COMPLETED_LEVELS,
   onSelectChapter,
 }: StudyBookModalProps) {
   const tabs = useMemo(
@@ -71,7 +73,9 @@ export function StudyBookModal({
     [levelData.id]
   );
 
-  const [activeTabId, setActiveTabId] = useState<string>("overview");
+  const [activeTabId, setActiveTabId] = useState<string>(() =>
+    initialTabId ? initialTabId : "overview"
+  );
   const [selectedArchive, setSelectedArchive] =
     useState<ArchiveDocument | null>(null);
   const [isBookUnlocked, setIsBookUnlocked] = useState<boolean>(false);
@@ -81,19 +85,59 @@ export function StudyBookModal({
   const [showLockHint, setShowLockHint] = useState<boolean>(false);
   const hintTimerRef = useRef<number | null>(null);
   const downloadTimerRef = useRef<number | null>(null);
+  const middleScrollRef = useRef<HTMLDivElement | null>(null);
+  const contentScrollRef = useRef<HTMLDivElement | null>(null);
+  const prevOpenRef = useRef<boolean>(false);
+  const prevLevelIdRef = useRef<number>(levelData.id);
+  const prevInitialTabRef = useRef<string | undefined>(initialTabId);
 
+  // Only reset activeTabId when modal opens (false -> true), level changes, or initialTabId changes
+  useEffect(() => {
+    const justOpened = isOpen && !prevOpenRef.current;
+    const levelChanged = levelData.id !== prevLevelIdRef.current;
+    const initialTabChanged = initialTabId !== prevInitialTabRef.current;
+
+    prevOpenRef.current = isOpen;
+    prevLevelIdRef.current = levelData.id;
+    prevInitialTabRef.current = initialTabId;
+
+    if (!isOpen) return;
+
+    if (justOpened || levelChanged || initialTabChanged) {
+      const validIds = new Set([
+        "overview",
+        ...levelData.subChapters.map((s) => s.id),
+        "wasathiyah",
+        "archives",
+      ]);
+      if (initialTabId && validIds.has(initialTabId)) {
+        setActiveTabId(initialTabId);
+      } else {
+        setActiveTabId("overview");
+      }
+      setShowLockHint(false);
+    }
+  }, [isOpen, levelData.id, levelData.subChapters, initialTabId]);
+
+  // Separate effect for PDF unlock status (never touches activeTabId!)
+  const completedLevelsKey = completedLevels.join(",");
   useEffect(() => {
     if (!isOpen) return;
-    if (initialTabId && tabs.some((t) => t.id === initialTabId)) {
-      setActiveTabId(initialTabId);
-    } else {
-      setActiveTabId("overview");
-    }
     setIsBookUnlocked(
       hasCompletedAllLevels(completedLevels) || hasUnlockedCompleteBook()
     );
-    setShowLockHint(false);
-  }, [isOpen, initialTabId, tabs, completedLevels]);
+  }, [isOpen, completedLevelsKey, completedLevels]);
+
+  // Auto-scroll reading pane back to top smoothly whenever tab or chapter changes
+  useEffect(() => {
+    if (!isOpen) return;
+    if (middleScrollRef.current) {
+      middleScrollRef.current.scrollTop = 0;
+    }
+    if (contentScrollRef.current) {
+      contentScrollRef.current.scrollTop = 0;
+    }
+  }, [isOpen, activeTabId, levelData.id]);
 
   useEffect(() => {
     return () => {
@@ -163,7 +207,7 @@ export function StudyBookModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 [@media(max-height:500px)]:p-1.5"
+      className="pointer-events-auto fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 sm:p-5 [@media(max-height:500px)]:p-1.5"
       role="dialog"
       aria-modal="true"
       aria-label={`Kitab Materi Bab ${levelData.id}`}
@@ -200,7 +244,10 @@ export function StudyBookModal({
         </div>
 
         {/* Middle Wrapper: sticky bars on Desktop, unified scroll container on Mobile Landscape (max-height: 500px) */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F6EFE0] [@media(max-height:500px)]:block [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:overscroll-contain">
+        <div
+          ref={middleScrollRef}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F6EFE0] [@media(max-height:500px)]:block [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:overscroll-contain"
+        >
           {/* Optional 5-Chapter Library Switcher */}
           {allowChapterSwitch && onSelectChapter && (
             <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b-2 border-[#4a2f1d] bg-[#0B231E] px-4 py-2 sm:px-6 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-1">
@@ -256,7 +303,10 @@ export function StudyBookModal({
           </div>
 
           {/* Scrollable Book Content */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6 [@media(max-height:500px)]:overflow-visible [@media(max-height:500px)]:p-2.5 [@media(max-height:500px)]:text-[13px]">
+          <div
+            ref={contentScrollRef}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F6EFE0] p-5 text-[#2B1D12] sm:p-6 [@media(max-height:500px)]:overflow-visible [@media(max-height:500px)]:p-2.5 [@media(max-height:500px)]:text-[13px]"
+          >
             {activeTabId === "overview" && (
               <div className="space-y-5 [@media(max-height:500px)]:space-y-3">
                 {/* Intro Narrative */}

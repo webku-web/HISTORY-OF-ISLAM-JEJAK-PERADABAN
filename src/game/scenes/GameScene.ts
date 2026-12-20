@@ -1323,6 +1323,9 @@ export class GameScene extends Phaser.Scene {
       }
       this.touchInput = { left: false, right: false, jump: false };
       this.prevTouchJump = false;
+      if (this.input) {
+        this.input.enabled = false;
+      }
       if (this.input?.keyboard) {
         this.input.keyboard.resetKeys();
         this.input.keyboard.enabled = false;
@@ -1331,6 +1334,9 @@ export class GameScene extends Phaser.Scene {
       if (this.isGameOver) return;
       this.touchInput = { left: false, right: false, jump: false };
       this.prevTouchJump = false;
+      if (this.input) {
+        this.input.enabled = true;
+      }
       if (this.input?.keyboard) {
         this.input.keyboard.enabled = true;
         this.input.keyboard.resetKeys();

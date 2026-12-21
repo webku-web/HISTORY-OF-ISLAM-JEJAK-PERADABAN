@@ -642,6 +642,7 @@ export function StudyBookModal({
               type="button"
               onClick={handleDownloadClick}
               disabled={downloadStatus === "loading"}
+              data-sfx={!isBookUnlocked ? "locked" : undefined}
               title={
                 isBookUnlocked
                   ? "Unduh Kitab Materi Lengkap (Bab 1–5 + 15 Arsip Sejarah) dalam format PDF"

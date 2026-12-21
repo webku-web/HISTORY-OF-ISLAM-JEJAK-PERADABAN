@@ -8,7 +8,7 @@ function isClient(): boolean {
   return typeof window !== "undefined";
 }
 
-function getAudioContext(): AudioContext | null {
+export function getSharedAudioContext(): AudioContext | null {
   if (!isClient()) return null;
 
   try {
@@ -29,6 +29,10 @@ function getAudioContext(): AudioContext | null {
   } catch {
     return null;
   }
+}
+
+function getAudioContext(): AudioContext | null {
+  return getSharedAudioContext();
 }
 
 export function isMuted(): boolean {
@@ -52,6 +56,10 @@ export function setMuted(muted: boolean): void {
 export function toggleMuted(): boolean {
   const next = !isMuted();
   setMuted(next);
+  if (!next) {
+    // Immediate gentle confirmation click when unmuting SFX
+    playTone(620, 880, 0.055, "triangle", 0.16, 0);
+  }
   return next;
 }
 

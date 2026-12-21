@@ -84,6 +84,7 @@ export function TouchControls({
 
   return (
     <div
+      data-no-sfx="true"
       onContextMenu={(e) => e.preventDefault()}
       className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-between select-none"
       style={{
@@ -98,6 +99,7 @@ export function TouchControls({
           <>
             <button
               type="button"
+              data-no-sfx="true"
               aria-label="Gerak Kiri"
               onContextMenu={(e) => e.preventDefault()}
               onPointerDown={handlePointerDown("left")}
@@ -112,6 +114,7 @@ export function TouchControls({
 
             <button
               type="button"
+              data-no-sfx="true"
               aria-label="Gerak Kanan"
               onContextMenu={(e) => e.preventDefault()}
               onPointerDown={handlePointerDown("right")}
@@ -132,6 +135,7 @@ export function TouchControls({
         {nearbyInteractable && (
           <button
             type="button"
+            data-no-sfx="true"
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={(e) => {
               e.preventDefault();
@@ -153,6 +157,7 @@ export function TouchControls({
         {visible && (
           <button
             type="button"
+            data-no-sfx="true"
             aria-label="Lompat"
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={handlePointerDown("jump")}

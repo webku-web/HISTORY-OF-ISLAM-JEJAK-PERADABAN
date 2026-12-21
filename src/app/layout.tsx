@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { BgmProvider } from "@/components/BgmProvider";
 import { FullscreenManager } from "@/components/FullscreenManager";
+import { GlobalUiClickSfx } from "@/components/GlobalUiClickSfx";
 import { OrientationGuard } from "@/components/OrientationGuard";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({
     <html lang="id" suppressHydrationWarning className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-deep-green text-parchment font-sans selection:bg-gold selection:text-deep-green">
         <BgmProvider />
+        <GlobalUiClickSfx />
         <FullscreenManager />
         <OrientationGuard />
         {children}

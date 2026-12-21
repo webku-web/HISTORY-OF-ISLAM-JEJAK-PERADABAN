@@ -358,6 +358,7 @@ export function MainMenu() {
 
         <button
           type="button"
+          data-no-sfx="true"
           onClick={handleToggleMute}
           aria-label={
             muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"
@@ -519,6 +520,7 @@ export function MainMenu() {
         <button
           type="button"
           disabled={pdfStatus === "loading"}
+          data-sfx={!allCompleted ? "locked" : undefined}
           onClick={() => void handleDownloadPdfClick()}
           aria-label={
             allCompleted

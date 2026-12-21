@@ -791,6 +791,7 @@ export function WorldMapView() {
             >
               <button
                 type="button"
+                data-sfx={!isUnlocked ? "locked" : undefined}
                 onClick={() => handleNodeClick(node.id)}
                 aria-label={`${node.label} (${
                   isCompleted
@@ -932,6 +933,7 @@ export function WorldMapView() {
 
               <button
                 type="button"
+                data-no-sfx="true"
                 onClick={() => setMutedState(toggleMuted())}
                 aria-label={
                   muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"

@@ -349,6 +349,7 @@ export function GameCanvas({
 
           <button
             type="button"
+            data-no-sfx="true"
             onClick={onToggleMute}
             aria-label={muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"}
             title={muted ? "Nyalakan Efek Suara" : "Matikan Efek Suara"}
@@ -413,6 +414,7 @@ export function GameCanvas({
       {/* Full-Viewport Phaser Mount Container */}
       <div
         ref={containerRef}
+        data-no-sfx="true"
         className={`h-full w-full [&>canvas]:block ${
           isAnyModalOpen ? "pointer-events-none" : ""
         }`}

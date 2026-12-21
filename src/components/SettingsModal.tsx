@@ -77,6 +77,7 @@ export function SettingsModal({
             </div>
             <button
               type="button"
+              data-no-sfx="true"
               onClick={onToggleMute}
               className={`pixel-btn gap-1.5 px-3 py-2 font-pixel text-[10px] ${
                 muted ? "pixel-btn-brown" : "pixel-btn-gold"

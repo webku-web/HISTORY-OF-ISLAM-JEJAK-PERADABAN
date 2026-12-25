@@ -59,7 +59,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: ["Benar", "Salah"],
     correctIndex: 1,
     explanation:
-      "Salah. Para ulama dan ilmuwan Abbasiyah bersikap terbuka dengan menerjemahkan karya ilmiah dari Yunani, Persia, dan India untuk dikaji secara kritis.",
+      "Para ulama dan ilmuwan Abbasiyah bersikap terbuka dengan menerjemahkan karya ilmiah dari Yunani, Persia, dan India untuk dikaji secara kritis.",
   },
   {
     id: "q-1-5",
@@ -127,7 +127,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: ["Benar", "Salah"],
     correctIndex: 0,
     explanation:
-      "Benar. Ibnu al-Haytsam merupakan pelopor metode ilmiah modern yang menguji hipotesis melalui eksperimen.",
+      "Ibnu al-Haytsam merupakan pelopor metode ilmiah modern yang menguji hipotesis melalui eksperimen.",
   },
   {
     id: "q-2-5",
@@ -205,7 +205,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     options: ["Benar", "Salah"],
     correctIndex: 0,
     explanation:
-      "Benar. Ilmu pengetahuan dalam Islam diarahkan sebagai rahmatan lil 'alamin.",
+      "Ilmu pengetahuan dalam Islam diarahkan sebagai rahmatan lil 'alamin.",
   },
   {
     id: "q-3-5",

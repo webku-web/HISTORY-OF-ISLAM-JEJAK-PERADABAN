@@ -389,7 +389,7 @@ export const level5Data: LevelCurriculumData = {
       ],
       correctIndex: 0,
       explanation:
-        "Benar! Penguasaan de facto atas Baghdad oleh Dinasti Buwaihi (945 M) dan kemudian Dinasti Seljuk (1055 M) menunjukkan bahwa kemunduran kekuasaan politik pusat Abbasiyah terjadi secara bertahap jauh sebelum 1258 M.",
+        "Penguasaan de facto atas Baghdad oleh Dinasti Buwaihi (945 M) dan kemudian Dinasti Seljuk (1055 M) menunjukkan bahwa kemunduran kekuasaan politik pusat Abbasiyah terjadi secara bertahap jauh sebelum 1258 M.",
       reviewSubChapterId: "l5-sub1",
       reviewLabel: "Pelajari kembali Sub-Bab 1: Faktor Kemunduran Abbasiyah",
     },
@@ -409,7 +409,7 @@ export const level5Data: LevelCurriculumData = {
       ],
       correctIndex: 1,
       explanation:
-        "Tepat! Penaklukan Baghdad pada 1258 M pada masa Khalifah al-Musta'sim mengakhiri kekhalifahan Abbasiyah di Baghdad dan menimbulkan kerusakan besar terhadap kota serta lembaga pemerintahannya.",
+        "Penaklukan Baghdad pada 1258 M pada masa Khalifah al-Musta'sim mengakhiri kekhalifahan Abbasiyah di Baghdad dan menimbulkan kerusakan besar terhadap kota serta lembaga pemerintahannya.",
       reviewSubChapterId: "l5-sub1",
       reviewLabel: "Pelajari kembali Sub-Bab 1: Faktor Kemunduran Abbasiyah",
     },
@@ -429,7 +429,7 @@ export const level5Data: LevelCurriculumData = {
       ],
       correctIndex: 1,
       explanation:
-        "Benar! Gerard of Cremona merupakan salah satu penerjemah paling produktif di Toledo abad ke-12 M yang menerjemahkan banyak karya kedokteran, matematika, dan astronomi berbahasa Arab ke bahasa Latin.",
+        "Gerard of Cremona merupakan salah satu penerjemah paling produktif di Toledo abad ke-12 M yang menerjemahkan banyak karya kedokteran, matematika, dan astronomi berbahasa Arab ke bahasa Latin.",
       reviewSubChapterId: "l5-sub2",
       reviewLabel: "Pelajari kembali Sub-Bab 2: Ketahanan Ilmu & Transfer Pengetahuan",
     },
@@ -464,7 +464,7 @@ export const level5Data: LevelCurriculumData = {
       ],
       correctIndex: 2,
       explanation:
-        "Tepat sekali! Sejarah mengajarkan bahwa perpecahan melemahkan kekuatan, sedangkan musyawarah yang adil, keterbukaan memeriksa setiap gagasan, dan persatuan tujuan akan membawa tim pada karya terbaik.",
+        "Sejarah mengajarkan bahwa perpecahan melemahkan kekuatan, sedangkan musyawarah yang adil, keterbukaan memeriksa setiap gagasan, dan persatuan tujuan akan membawa tim pada karya terbaik.",
       reviewSubChapterId: "wasathiyah",
       reviewLabel: "Pelajari kembali Bagian Nilai Islam Moderat (Wasathiyah)",
     },

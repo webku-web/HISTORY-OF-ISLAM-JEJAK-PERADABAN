@@ -398,7 +398,7 @@ export const level4Data: LevelCurriculumData = {
       ],
       correctIndex: 1,
       explanation:
-        "Tepat! Al-Risalah karya Imam al-Syafi'i dikenal sebagai karya pelopor yang menyistematisasi prinsip dan metodologi usul fikih dalam memahami sumber-sumber hukum Islam.",
+        "Al-Risalah karya Imam al-Syafi'i dikenal sebagai karya pelopor yang menyistematisasi prinsip dan metodologi usul fikih dalam memahami sumber-sumber hukum Islam.",
       reviewSubChapterId: "l4-sub1",
       reviewLabel: "Pelajari kembali Sub-Bab 1: Empat Imam Mazhab Fikih",
     },
@@ -418,7 +418,7 @@ export const level4Data: LevelCurriculumData = {
       ],
       correctIndex: 2,
       explanation:
-        "Benar! Sanad adalah rangkaian para perawi yang menyampaikan riwayat hadis dari generasi ke generasi; penelitian sanad melalui jarh wa ta'dil memastikan keaslian sumber riwayat.",
+        "Sanad adalah rangkaian para perawi yang menyampaikan riwayat hadis dari generasi ke generasi; penelitian sanad melalui jarh wa ta'dil memastikan keaslian sumber riwayat.",
       reviewSubChapterId: "l4-sub2",
       reviewLabel: "Pelajari kembali Sub-Bab 2: Kodifikasi Hadis & Ilmu Sanad",
     },
@@ -438,7 +438,7 @@ export const level4Data: LevelCurriculumData = {
       ],
       correctIndex: 0,
       explanation:
-        "Benar! Muhammad bin Jarir al-Tabari (839–923 M) menyusun Jami' al-Bayan 'an Ta'wil Ay al-Qur'an (dikenal sebagai Tafsir al-Tabari), salah satu rujukan utama ilmu tafsir.",
+        "Muhammad bin Jarir al-Tabari (839–923 M) menyusun Jami' al-Bayan 'an Ta'wil Ay al-Qur'an (dikenal sebagai Tafsir al-Tabari), salah satu rujukan utama ilmu tafsir.",
       reviewSubChapterId: "l4-sub3",
       reviewLabel: "Pelajari kembali Sub-Bab 3: Ilmu Tafsir, Akidah & Akhlak",
     },

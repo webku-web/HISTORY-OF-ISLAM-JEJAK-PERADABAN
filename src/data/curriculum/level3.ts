@@ -386,7 +386,7 @@ export const level3Data: LevelCurriculumData = {
       ],
       correctIndex: 1,
       explanation:
-        "Tepat! Kitab al-Jabr karya al-Khwarizmi merumuskan metode aljabar secara sistematis dan menerapkannya pada persoalan nyata seperti waris, perdagangan, dan pengukuran tanah.",
+        "Kitab al-Jabr karya al-Khwarizmi merumuskan metode aljabar secara sistematis dan menerapkannya pada persoalan nyata seperti waris, perdagangan, dan pengukuran tanah.",
       reviewSubChapterId: "l3-sub1",
       reviewLabel: "Pelajari kembali Sub-Bab 1: Matematika & Astronomi",
     },
@@ -406,7 +406,7 @@ export const level3Data: LevelCurriculumData = {
       ],
       correctIndex: 0,
       explanation:
-        "Benar! Astrolab adalah instrumen astronomi portabel yang disempurnakan para astronom Muslim untuk mengukur ketinggian benda langit, memperkirakan waktu, dan membantu navigasi.",
+        "Astrolab adalah instrumen astronomi portabel yang disempurnakan para astronom Muslim untuk mengukur ketinggian benda langit, memperkirakan waktu, dan membantu navigasi.",
       reviewSubChapterId: "l3-sub1",
       reviewLabel: "Pelajari kembali Sub-Bab 1: Matematika & Astronomi",
     },
@@ -426,7 +426,7 @@ export const level3Data: LevelCurriculumData = {
       ],
       correctIndex: 2,
       explanation:
-        "Benar! Al-Razi dikenal melalui catatan klinisnya yang membedakan cacar (smallpox) dan campak (measles) serta Al-Hawi, sedangkan Ibnu Sina menyusun ensiklopedia medis sistematis Al-Qanun fi al-Tibb.",
+        "Al-Razi dikenal melalui catatan klinisnya yang membedakan cacar (smallpox) dan campak (measles) serta Al-Hawi, sedangkan Ibnu Sina menyusun ensiklopedia medis sistematis Al-Qanun fi al-Tibb.",
       reviewSubChapterId: "l3-sub2",
       reviewLabel: "Pelajari kembali Sub-Bab 2: Kedokteran & Bimaristan",
     },
@@ -461,7 +461,7 @@ export const level3Data: LevelCurriculumData = {
       ],
       correctIndex: 2,
       explanation:
-        "Tepat sekali! Sikap ilmiah dan tanggung jawab kemanusiaan menuntut kita memeriksa bukti medis dari sumber tepercaya sebelum memercayai atau membagikan informasi kesehatan agar tidak membahayakan orang lain.",
+        "Sikap ilmiah dan tanggung jawab kemanusiaan menuntut kita memeriksa bukti medis dari sumber tepercaya sebelum memercayai atau membagikan informasi kesehatan agar tidak membahayakan orang lain.",
       reviewSubChapterId: "wasathiyah",
       reviewLabel: "Pelajari kembali Bagian Nilai Islam Moderat (Wasathiyah)",
     },

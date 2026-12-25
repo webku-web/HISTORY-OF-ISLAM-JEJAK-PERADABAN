@@ -31,6 +31,20 @@ const TYPE_LABEL: Record<QuizQuestionData["type"], string> = {
 const POINTS_PER_QUESTION = 20;
 const PASSING_SCORE = 60;
 
+function sanitizeQuizExplanation(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(
+      /^(ya,\s*)?(benar(\s+sekali)?|tepat(\s+sekali)?|betul(\s+sekali)?|salah)[\s!.,:-]+/i,
+      ""
+    )
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  if (!cleaned) return raw.trim();
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 export function CurriculumQuizModal({
   isOpen,
   levelData,
@@ -340,11 +354,22 @@ export function CurriculumQuizModal({
                   : "border-l-rose-500 bg-[#27364C] text-[#E8D9B7]"
               }`}
             >
-              <p className="font-pixel text-[10px] text-[#D5A64A] [@media(max-height:500px)]:text-[9px]">
-                {isCorrect ? "JAWABAN TEPAT! (+20 POIN)" : "KURANG TEPAT"}
+              <p
+                className={`font-pixel text-[10px] [@media(max-height:500px)]:text-[9px] ${
+                  isCorrect ? "text-emerald-300" : "text-rose-300"
+                }`}
+              >
+                {isCorrect ? "JAWABAN BENAR (+20 POIN)" : "KURANG TEPAT"}
               </p>
+              {!isCorrect && (
+                <p className="mt-1 text-xs font-semibold text-[#F7DC88] [@media(max-height:500px)]:text-[11px]">
+                  Jawaban tepat:{" "}
+                  {String.fromCharCode(65 + currentQuestion.correctIndex)}.{" "}
+                  {currentQuestion.options[currentQuestion.correctIndex]}
+                </p>
+              )}
               <p className="mt-1.5 [@media(max-height:500px)]:mt-1">
-                {currentQuestion.explanation}
+                {sanitizeQuizExplanation(currentQuestion.explanation)}
               </p>
             </div>
           )}

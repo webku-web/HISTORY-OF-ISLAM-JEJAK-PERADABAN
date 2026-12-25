@@ -414,7 +414,7 @@ export const level2Data: LevelCurriculumData = {
       ],
       correctIndex: 1,
       explanation:
-        "Tepat! Proses penerjemahan ilmiah membutuhkan biaya besar, pencarian manuskrip lintas wilayah, dan keterlibatan banyak ahli. Dukungan patronage al-Ma'mun membuat kegiatan ini berkembang jauh lebih sistematis dan luas.",
+        "Proses penerjemahan ilmiah membutuhkan biaya besar, pencarian manuskrip lintas wilayah, dan keterlibatan banyak ahli. Dukungan patronage al-Ma'mun membuat kegiatan ini berkembang jauh lebih sistematis dan luas.",
       reviewSubChapterId: "l2-sub1",
       reviewLabel: "Pelajari kembali Sub-Bab 1: Kebijakan Keilmuan Harun al-Rasyid & al-Ma'mun",
     },
@@ -434,7 +434,7 @@ export const level2Data: LevelCurriculumData = {
       ],
       correctIndex: 2,
       explanation:
-        "Benar! Sejarawan modern seperti Dimitri Gutas menekankan kehati-hatian historiografis: Bayt al-Hikmah berkaitan dengan koleksi atau perpustakaan istana, tetapi bukti sejarah belum cukup untuk menyamakannya begitu saja dengan universitas modern.",
+        "Sejarawan modern seperti Dimitri Gutas menekankan kehati-hatian historiografis: Bayt al-Hikmah berkaitan dengan koleksi atau perpustakaan istana, tetapi bukti sejarah belum cukup untuk menyamakannya begitu saja dengan universitas modern.",
       reviewSubChapterId: "l2-sub2",
       reviewLabel: "Pelajari kembali Sub-Bab 2: Bayt al-Hikmah & Gerakan Penerjemahan",
     },
@@ -454,7 +454,7 @@ export const level2Data: LevelCurriculumData = {
       ],
       correctIndex: 2,
       explanation:
-        "Tepat sekali! Hunayn bin Ishaq dikenal sangat teliti karena mengumpulkan dan membandingkan beberapa salinan manuskrip terlebih dahulu, memahami makna konteks kalimat, lalu menyusun terjemahan bahasa Arab yang akurat.",
+        "Hunayn bin Ishaq dikenal sangat teliti karena mengumpulkan dan membandingkan beberapa salinan manuskrip terlebih dahulu, memahami makna konteks kalimat, lalu menyusun terjemahan bahasa Arab yang akurat.",
       reviewSubChapterId: "l2-sub2",
       reviewLabel: "Pelajari kembali Sub-Bab 2: Bayt al-Hikmah & Gerakan Penerjemahan",
     },
@@ -489,7 +489,7 @@ export const level2Data: LevelCurriculumData = {
       ],
       correctIndex: 2,
       explanation:
-        "Benar sekali! Nilai tasamuh (terbuka dan menghargai keragaman) serta tawazun (kritis dan objektif) mengajarkan kita menilai ilmu berdasarkan bukti, sumber, dan kejujuran akademik, bukan prasangka terhadap perbedaan latar belakang.",
+        "Nilai tasamuh (terbuka dan menghargai keragaman) serta tawazun (kritis dan objektif) mengajarkan kita menilai ilmu berdasarkan bukti, sumber, dan kejujuran akademik, bukan prasangka terhadap perbedaan latar belakang.",
       reviewSubChapterId: "wasathiyah",
       reviewLabel: "Pelajari kembali Bagian Nilai Islam Moderat (Wasathiyah)",
     },

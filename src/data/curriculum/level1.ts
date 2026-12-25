@@ -420,7 +420,7 @@ export const level1Data: LevelCurriculumData = {
       ],
       correctIndex: 1,
       explanation:
-        "Tepat! Ketidakpuasan sebagian masyarakat non-Arab (mawali) terhadap ketimpangan sosial-politik dan kebijakan pajak pada akhir masa Umayyah membuat mereka menyambut seruan pembaruan yang dibawa gerakan Abbasiyah.",
+        "Ketidakpuasan sebagian masyarakat non-Arab (mawali) terhadap ketimpangan sosial-politik dan kebijakan pajak pada akhir masa Umayyah membuat mereka menyambut seruan pembaruan yang dibawa gerakan Abbasiyah.",
       reviewSubChapterId: "l1-sub1",
       reviewLabel: "Pelajari kembali Sub-Bab 1: Latar Belakang & Berdirinya Daulah Abbasiyah",
     },
@@ -440,7 +440,7 @@ export const level1Data: LevelCurriculumData = {
       ],
       correctIndex: 1,
       explanation:
-        "Benar! Abu al-Abbas al-Saffah (750–754 M) merupakan khalifah pertama yang menegaskan berdirinya Daulah Abbasiyah, sedangkan Abu Ja'far al-Mansur (754–775 M) memperkuat konsolidasi negara, menata administrasi, dan memulai pembangunan Baghdad (762 M).",
+        "Abu al-Abbas al-Saffah (750–754 M) merupakan khalifah pertama yang menegaskan berdirinya Daulah Abbasiyah, sedangkan Abu Ja'far al-Mansur (754–775 M) memperkuat konsolidasi negara, menata administrasi, dan memulai pembangunan Baghdad (762 M).",
       reviewSubChapterId: "l1-sub2",
       reviewLabel: "Pelajari kembali Sub-Bab 2: Konsolidasi & Tata Kelola Pemerintahan",
     },
@@ -460,7 +460,7 @@ export const level1Data: LevelCurriculumData = {
       ],
       correctIndex: 2,
       explanation:
-        "Benar! Lokasi di tepi Sungai Tigris sangat strategis karena mendukung transportasi air, pasokan air dan pertanian, pengendalian pemerintahan, serta terhubung erat dengan jalur perdagangan regional dan internasional.",
+        "Lokasi di tepi Sungai Tigris sangat strategis karena mendukung transportasi air, pasokan air dan pertanian, pengendalian pemerintahan, serta terhubung erat dengan jalur perdagangan regional dan internasional.",
       reviewSubChapterId: "l1-sub3",
       reviewLabel: "Pelajari kembali Sub-Bab 3: Pembangunan Kota Baghdad",
     },
@@ -495,7 +495,7 @@ export const level1Data: LevelCurriculumData = {
       ],
       correctIndex: 2,
       explanation:
-        "Tepat sekali! Nilai musawah dan i'tidal mengajarkan kita untuk bersikap adil, tidak diskriminatif terhadap perbedaan suku atau daerah, serta menempatkan setiap anggota sesuai kemampuan dan tanggung jawabnya.",
+        "Nilai musawah dan i'tidal mengajarkan kita untuk bersikap adil, tidak diskriminatif terhadap perbedaan suku atau daerah, serta menempatkan setiap anggota sesuai kemampuan dan tanggung jawabnya.",
       reviewSubChapterId: "wasathiyah",
       reviewLabel: "Pelajari kembali Bagian Nilai Islam Moderat (Wasathiyah)",
     },

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { CreditsModal, type CreditsTab } from "@/components/CreditsModal";
 import { HistoricalCollection } from "@/components/HistoricalCollection";
+import { MainMenuParticles } from "@/components/MainMenuParticles";
 import { SettingsModal } from "@/components/SettingsModal";
 import { StudyBookModal } from "@/components/StudyBookModal";
 import {
@@ -294,6 +295,9 @@ export function MainMenu() {
         className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_center,transparent_52%,rgba(8,25,21,0.52)_100%)]"
         aria-hidden="true"
       />
+
+      {/* 1b. Procedural 16-Bit Sunset Atmospheric Particles (above background, below UI) */}
+      <MainMenuParticles />
 
       {/* 2a. Top-Left Plaque: Skor Tertinggi */}
       <div className="fixed top-3 left-3 z-20 sm:top-4 sm:left-5 [@media(max-height:500px)]:top-2 [@media(max-height:500px)]:left-3">

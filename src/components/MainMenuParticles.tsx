@@ -7,7 +7,7 @@ interface DustParticle {
   y: number;
   vx: number;
   vy: number;
-  size: 2 | 3;
+  size: 3 | 4;
   color: string;
   maxAlpha: number;
   age: number;
@@ -20,7 +20,7 @@ interface DustParticle {
 interface SparkParticle {
   x: number;
   y: number;
-  size: 3 | 5;
+  size: 5 | 7;
   color: string;
   maxAlpha: number;
   age: number;
@@ -33,6 +33,7 @@ interface LeafParticle {
   vx: number;
   vy: number;
   color: string;
+  accentColor: string;
   age: number;
   life: number;
   phase: number;
@@ -41,9 +42,12 @@ interface LeafParticle {
   flipPhase: number;
 }
 
-const DUST_COLORS = ["#FFE8B6", "#F7DC88", "#F4A261", "#FFF6D6"] as const;
-const SPARK_COLORS = ["#FFF2CC", "#D5A64A"] as const;
-const LEAF_COLORS = ["#4E6B3A", "#6B8E4E"] as const;
+const DUST_COLORS = ["#FFF8DB", "#FFE89E", "#FFD166", "#FFB56B"] as const;
+const SPARK_COLORS = ["#FFF4C4", "#F5C451", "#FFE082"] as const;
+const LEAF_PALETTES = [
+  { fill: "#6E944F", accent: "#3B572A" },
+  { fill: "#8AB363", accent: "#4E6B3A" },
+] as const;
 
 function rand(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -54,67 +58,69 @@ function pick<T>(arr: readonly T[]): T {
 }
 
 function createDust(w: number, h: number, randomAge: boolean): DustParticle {
-  const life = rand(6.0, 11.0);
+  const life = rand(5.5, 9.8);
   return {
-    x: rand(w * 0.04, w * 0.96),
-    y: randomAge ? rand(h * 0.14, h * 0.92) : rand(h * 0.45, h * 0.95),
-    vx: rand(-6, 10),
-    vy: rand(-20, -8),
-    size: Math.random() < 0.62 ? 2 : 3,
+    x: rand(w * 0.03, w * 0.97),
+    y: randomAge ? rand(h * 0.1, h * 0.94) : rand(h * 0.42, h * 0.96),
+    vx: rand(-8, 14),
+    vy: rand(-28, -12),
+    size: Math.random() < 0.6 ? 3 : 4,
     color: pick(DUST_COLORS),
-    maxAlpha: rand(0.26, 0.62),
+    maxAlpha: rand(0.48, 0.85),
     age: randomAge ? rand(0, life) : 0,
     life,
     phase: rand(0, Math.PI * 2),
-    swayAmp: rand(4, 12),
-    swayFreq: rand(0.6, 1.3),
+    swayAmp: rand(6, 16),
+    swayFreq: rand(0.7, 1.45),
   };
 }
 
 function createSpark(w: number, h: number, randomAge: boolean): SparkParticle {
-  const life = rand(2.2, 4.5);
+  const life = rand(2.0, 3.8);
   const zoneRoll = Math.random();
   let x: number;
   let y: number;
 
-  if (zoneRoll < 0.45) {
+  if (zoneRoll < 0.42) {
     // Upper-middle sunset sky
-    x = rand(w * 0.16, w * 0.84);
-    y = rand(h * 0.06, h * 0.36);
-  } else if (zoneRoll < 0.75) {
+    x = rand(w * 0.14, w * 0.86);
+    y = rand(h * 0.05, h * 0.38);
+  } else if (zoneRoll < 0.72) {
     // River reflection band
-    x = rand(w * 0.18, w * 0.78);
-    y = rand(h * 0.52, h * 0.72);
+    x = rand(w * 0.16, w * 0.82);
+    y = rand(h * 0.48, h * 0.72);
   } else {
     // Bottom-right armillary sphere & lantern area
-    x = rand(w * 0.72, w * 0.96);
-    y = rand(h * 0.56, h * 0.9);
+    x = rand(w * 0.68, w * 0.96);
+    y = rand(h * 0.54, h * 0.9);
   }
 
   return {
     x,
     y,
-    size: Math.random() < 0.65 ? 3 : 5,
+    size: Math.random() < 0.58 ? 5 : 7,
     color: pick(SPARK_COLORS),
-    maxAlpha: rand(0.32, 0.68),
+    maxAlpha: rand(0.55, 0.92),
     age: randomAge ? rand(0, life) : 0,
     life,
   };
 }
 
 function createLeaf(w: number, h: number, randomAge: boolean): LeafParticle {
-  const life = rand(7.5, 11.5);
+  const life = rand(7.0, 10.5);
+  const palette = pick(LEAF_PALETTES);
   return {
-    x: rand(w * 0.01, w * 0.21),
-    y: rand(h * 0.02, h * 0.18),
-    vx: rand(8, 17),
-    vy: rand(13, 23),
-    color: pick(LEAF_COLORS),
-    age: randomAge ? rand(0, life * 0.7) : 0,
+    x: rand(w * 0.01, w * 0.24),
+    y: rand(h * 0.02, h * 0.2),
+    vx: rand(10, 22),
+    vy: rand(16, 28),
+    color: palette.fill,
+    accentColor: palette.accent,
+    age: randomAge ? rand(0, life * 0.72) : 0,
     life,
     phase: rand(0, Math.PI * 2),
-    swayAmp: rand(10, 20),
-    swayFreq: rand(1.1, 1.9),
+    swayAmp: rand(12, 24),
+    swayFreq: rand(1.2, 2.1),
     flipPhase: rand(0, Math.PI * 2),
   };
 }
@@ -149,9 +155,9 @@ export function MainMenuParticles() {
 
     const seedParticles = () => {
       const compact = isCompactViewport();
-      const dustCount = reducedMotion ? 10 : compact ? 16 : 26;
-      const sparkCount = reducedMotion ? 4 : compact ? 7 : 11;
-      const leafCount = reducedMotion ? 0 : compact ? 2 : 3;
+      const dustCount = reducedMotion ? 12 : compact ? 22 : 36;
+      const sparkCount = reducedMotion ? 6 : compact ? 10 : 16;
+      const leafCount = reducedMotion ? 0 : compact ? 3 : 5;
 
       dustList = Array.from({ length: dustCount }, () =>
         createDust(width, height, true)
@@ -167,7 +173,7 @@ export function MainMenuParticles() {
     const drawFrame = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Warm Sunset Golden Dust Motes (2x2 & 3x3 sharp squares)
+      // 1. Warm Sunset Golden Dust Motes (3x3 & 4x4 sharp pixels + soft 1px warm halo)
       for (const p of dustList) {
         const t = Math.min(1, Math.max(0, p.age / p.life));
         const alpha = reducedMotion
@@ -181,12 +187,18 @@ export function MainMenuParticles() {
         const px = Math.round(p.x + swayX);
         const py = Math.round(p.y);
 
+        // Subtle 1px golden pixel glow around each mote for crisp readability
+        ctx.globalAlpha = alpha * 0.26;
+        ctx.fillStyle = "#F4A261";
+        ctx.fillRect(px - 1, py - 1, p.size + 2, p.size + 2);
+
+        // Crisp core square
         ctx.globalAlpha = alpha;
         ctx.fillStyle = p.color;
         ctx.fillRect(px, py, p.size, p.size);
       }
 
-      // 2. 16-bit Pixel Plus (+) Glint Sparkles (3x3 & 5x5)
+      // 2. 16-bit Pixel 4-Point Sparkles (5x5 & 7x7 crisp stars)
       for (const s of sparkList) {
         const t = Math.min(1, Math.max(0, s.age / s.life));
         const alpha = reducedMotion
@@ -196,43 +208,58 @@ export function MainMenuParticles() {
 
         const sx = Math.round(s.x);
         const sy = Math.round(s.y);
-        const half = s.size === 5 ? 2 : 1;
+        const half = s.size === 7 ? 3 : 2;
 
-        ctx.globalAlpha = alpha * 0.85;
+        // Soft pixel glow square behind center
+        ctx.globalAlpha = alpha * 0.25;
+        ctx.fillStyle = "#D5A64A";
+        ctx.fillRect(sx - 1, sy - 1, 3, 3);
+
+        // Crisp cross arms
+        ctx.globalAlpha = alpha * 0.9;
         ctx.fillStyle = s.color;
         ctx.fillRect(sx, sy - half, 1, s.size);
         ctx.fillRect(sx - half, sy, s.size, 1);
 
-        // Bright pixel core
-        ctx.globalAlpha = Math.min(1, alpha * 1.15);
-        ctx.fillStyle = "#FFFDF0";
-        ctx.fillRect(sx, sy, 1, 1);
+        // Bright pixel center
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.fillStyle = "#FFFDF2";
+        if (s.size === 7) {
+          ctx.fillRect(sx - 1, sy, 3, 1);
+          ctx.fillRect(sx, sy - 1, 1, 3);
+        } else {
+          ctx.fillRect(sx, sy, 1, 1);
+        }
       }
 
-      // 3. Rare Olive Pixel Leaves drifting from top-left tree canopy
-      const maxLeafY = height * 0.74;
+      // 3. Crisp Olive Pixel Leaves drifting lazily from top-left tree canopy
+      const maxLeafY = height * 0.76;
       for (const l of leafList) {
         const t = Math.min(1, Math.max(0, l.age / l.life));
         const yFade =
-          l.y > maxLeafY - 60
-            ? Math.max(0, (maxLeafY - l.y) / 60)
-            : 1;
-        const alpha = Math.sin(t * Math.PI) * 0.75 * yFade;
+          l.y > maxLeafY - 64 ? Math.max(0, (maxLeafY - l.y) / 64) : 1;
+        const alpha = Math.sin(t * Math.PI) * 0.9 * yFade;
         if (alpha <= 0.01) continue;
 
         const lx = Math.round(
           l.x + Math.sin(l.age * l.swayFreq + l.phase) * l.swayAmp
         );
         const ly = Math.round(l.y);
-        const tilt = Math.sin(l.age * 2.4 + l.flipPhase) > 0;
+        const tilt = Math.sin(l.age * 2.5 + l.flipPhase) > 0;
 
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = l.color;
         if (tilt) {
-          ctx.fillRect(lx, ly, 3, 2);
+          ctx.fillStyle = l.accentColor;
+          ctx.fillRect(lx, ly + 2, 4, 1);
+          ctx.fillStyle = l.color;
+          ctx.fillRect(lx, ly, 4, 2);
+          ctx.fillRect(lx + 4, ly + 1, 1, 1);
         } else {
-          ctx.fillRect(lx, ly, 2, 2);
-          ctx.fillRect(lx + 2, ly + 1, 1, 1);
+          ctx.fillStyle = l.accentColor;
+          ctx.fillRect(lx + 1, ly + 2, 3, 1);
+          ctx.fillStyle = l.color;
+          ctx.fillRect(lx, ly, 3, 2);
+          ctx.fillRect(lx + 2, ly + 1, 2, 1);
         }
       }
 
@@ -245,7 +272,7 @@ export function MainMenuParticles() {
         p.age += dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        if (p.age >= p.life || p.y < -10 || p.x < -20 || p.x > width + 20) {
+        if (p.age >= p.life || p.y < -12 || p.x < -24 || p.x > width + 24) {
           dustList[i] = createDust(width, height, false);
         }
       }
@@ -258,13 +285,13 @@ export function MainMenuParticles() {
         }
       }
 
-      const maxLeafY = height * 0.74;
+      const maxLeafY = height * 0.76;
       for (let i = 0; i < leafList.length; i++) {
         const l = leafList[i];
         l.age += dt;
         l.x += l.vx * dt;
         l.y += l.vy * dt;
-        if (l.age >= l.life || l.y >= maxLeafY || l.x > width * 0.55) {
+        if (l.age >= l.life || l.y >= maxLeafY || l.x > width * 0.58) {
           leafList[i] = createLeaf(width, height, false);
         }
       }
@@ -272,7 +299,6 @@ export function MainMenuParticles() {
 
     seedParticles();
 
-    // If user prefers reduced motion, draw a single serene static frame and stop
     if (reducedMotion) {
       drawFrame();
       const handleStaticResize = () => {
